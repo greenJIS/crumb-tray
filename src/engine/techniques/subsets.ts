@@ -64,6 +64,7 @@ function searchSubset(
     unionTargetMask: number,
   ): Step | null {
     if (depth === n) {
+      if (popcount(unionTargetMask) !== n) return null;
       const eliminate: number[] = [];
       for (let t = 0; t < size; t++) {
         if ((unionTargetMask & (1 << t)) === 0 || targetHasPlaced[t] !== 0) {

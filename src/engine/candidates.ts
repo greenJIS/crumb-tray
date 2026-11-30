@@ -94,47 +94,87 @@ export function eliminate(c: Candidates, cells: readonly number[]): Candidates {
   };
 }
 
-export function hasContradiction(c: Candidates): boolean {
-  const { size, regions, open, placed } = c;
-  if (!Number.isInteger(size) || size <= 0) return false;
-  const total = size * size;
-  if (open.length !== total || regions.length !== total) return false;
+export interface ContradictingUnits {
+  readonly regions: readonly number[];
+  readonly lines: readonly string[];
+}
 
-  const rowHasCookie = new Uint8Array(size);
-  const colHasCookie = new Uint8Array(size);
-  const regionHasCookie = new Uint8Array(size);
+interface UnitOccupancy {
+  readonly size: number;
+  readonly rowCovered: Uint8Array;
+  readonly colCovered: Uint8Array;
+  readonly regionCovered: Uint8Array;
+}
+
+function computeUnitOccupancy(c: Candidates): UnitOccupancy | null {
+  const { size, regions, open, placed } = c;
+  if (!Number.isInteger(size) || size <= 0) return null;
+  const total = size * size;
+  if (open.length !== total || regions.length !== total) return null;
+
+  const rowCovered = new Uint8Array(size);
+  const colCovered = new Uint8Array(size);
+  const regionCovered = new Uint8Array(size);
 
   for (const cell of placed) {
     if (!Number.isInteger(cell) || cell < 0 || cell >= total) continue;
-    rowHasCookie[Math.floor(cell / size)] = 1;
-    colHasCookie[cell % size] = 1;
+    rowCovered[Math.floor(cell / size)] = 1;
+    colCovered[cell % size] = 1;
     const reg = regions[cell];
     if (reg >= 0 && reg < size) {
-      regionHasCookie[reg] = 1;
+      regionCovered[reg] = 1;
     }
   }
-
-  const rowHasOpen = new Uint8Array(size);
-  const colHasOpen = new Uint8Array(size);
-  const regionHasOpen = new Uint8Array(size);
 
   for (let i = 0; i < total; i++) {
     if (!open[i]) continue;
-    rowHasOpen[Math.floor(i / size)] = 1;
-    colHasOpen[i % size] = 1;
+    rowCovered[Math.floor(i / size)] = 1;
+    colCovered[i % size] = 1;
     const reg = regions[i];
     if (reg >= 0 && reg < size) {
-      regionHasOpen[reg] = 1;
+      regionCovered[reg] = 1;
     }
   }
 
+  return { size, rowCovered, colCovered, regionCovered };
+}
+
+export function hasContradiction(c: Candidates): boolean {
+  const occupancy = computeUnitOccupancy(c);
+  if (occupancy === null) return false;
+  const { size, rowCovered, colCovered, regionCovered } = occupancy;
+
   for (let i = 0; i < size; i++) {
-    if (rowHasCookie[i] === 0 && rowHasOpen[i] === 0) return true;
-    if (colHasCookie[i] === 0 && colHasOpen[i] === 0) return true;
-    if (regionHasCookie[i] === 0 && regionHasOpen[i] === 0) return true;
+    if (rowCovered[i] === 0 || colCovered[i] === 0 || regionCovered[i] === 0) {
+      return true;
+    }
   }
 
   return false;
+}
+
+export function collectContradictingUnits(c: Candidates): ContradictingUnits {
+  const outRegions: number[] = [];
+  const outLines: string[] = [];
+  const occupancy = computeUnitOccupancy(c);
+  if (occupancy === null) {
+    return { regions: outRegions, lines: outLines };
+  }
+  const { size, rowCovered, colCovered, regionCovered } = occupancy;
+
+  for (let i = 0; i < size; i++) {
+    if (regionCovered[i] === 0) {
+      outRegions.push(i);
+    }
+    if (rowCovered[i] === 0) {
+      outLines.push(`row:${i}`);
+    }
+    if (colCovered[i] === 0) {
+      outLines.push(`col:${i}`);
+    }
+  }
+
+  return { regions: outRegions, lines: outLines };
 }
 
 export function isComplete(c: Candidates): boolean {

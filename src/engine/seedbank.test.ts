@@ -4,7 +4,7 @@ import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import { generatePuzzle } from './generate.ts';
 import { matchesTier } from './grade.ts';
-import { levelSeed } from './prng.ts';
+import { BANK_DOMAIN as PRNG_BANK_DOMAIN, levelSeed } from './prng.ts';
 import { validatePuzzleShape } from './rules.ts';
 import { BANK_DOMAIN, bankSize, getLevelSeed } from './seedbank.ts';
 import { countSolutions } from './solver.ts';
@@ -42,6 +42,7 @@ function verifyBankedLevels(tier: TierId, count: number): void {
 describe('seedbank', () => {
   it('exposes BANK_DOMAIN and parses each tier JSON as unique uint32 seeds', () => {
     expect(BANK_DOMAIN).toBe(2 ** 40);
+    expect(BANK_DOMAIN).toBe(PRNG_BANK_DOMAIN);
 
     for (const tier of TIER_IDS) {
       const seeds = readBankJson(tier);

@@ -72,6 +72,11 @@ export function createRng(seed: number): Rng {
 }
 
 /**
+ * Level index offset partitioning pre-vetted banked seeds from runtime fallback levels.
+ */
+export const BANK_DOMAIN = 2 ** 40;
+
+/**
  * Derive an unsigned 32-bit seed from a tier and non-negative safe integer level index.
  */
 export function levelSeed(tier: TierId, n: number): number {

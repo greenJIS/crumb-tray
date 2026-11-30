@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  collectContradictingUnits,
   eliminate,
   hasContradiction,
   initialCandidates,
@@ -107,6 +108,28 @@ describe('candidates model', () => {
     let c = initialCandidates(LAYOUT_5X5);
     c = placeCookie(c, 0);
     expect(hasContradiction(c)).toBe(false);
+    expect(collectContradictingUnits(c)).toEqual({ regions: [], lines: [] });
+  });
+
+  it('collectContradictingUnits returns all empty regions and lines in deterministic order', () => {
+    const base = initialCandidates(LAYOUT_5X5);
+    expect(collectContradictingUnits(base)).toEqual({
+      regions: [],
+      lines: [],
+    });
+
+    // Closing region 0, row 4, and col 3 at once leaves all three contradicting.
+    const multi = eliminate(
+      base,
+      [0, 1, 2, 5, 20, 21, 22, 23, 24, 3, 8, 13, 18],
+    );
+    expect(collectContradictingUnits(multi)).toEqual({
+      regions: [0],
+      lines: ['col:3', 'row:4'],
+    });
+    expect(
+      collectContradictingUnits(initialCandidates({ size: 0, regions: [] })),
+    ).toEqual({ regions: [], lines: [] });
   });
 
   it('isComplete returns false until all cookies are validly placed', () => {

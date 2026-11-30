@@ -5,11 +5,10 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { attemptPuzzle } from '../src/engine/attempt.ts';
-import { levelSeed } from '../src/engine/prng.ts';
+import { BANK_DOMAIN, levelSeed } from '../src/engine/prng.ts';
 import { TIER_IDS } from '../src/engine/tiers.ts';
 import type { TierId } from '../src/engine/types.ts';
 
-const BANK_DOMAIN = 2 ** 40;
 const DEFAULT_COUNT = 300;
 
 function isTierId(value: string): value is TierId {

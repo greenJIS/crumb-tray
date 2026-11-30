@@ -1,4 +1,4 @@
-import { levelSeed } from './prng.ts';
+import { BANK_DOMAIN, levelSeed } from './prng.ts';
 import easySeeds from './seedbank/easy.json';
 import expertSeeds from './seedbank/expert.json';
 import hardSeeds from './seedbank/hard.json';
@@ -6,7 +6,7 @@ import masterSeeds from './seedbank/master.json';
 import mediumSeeds from './seedbank/medium.json';
 import type { TierId } from './types.ts';
 
-export const BANK_DOMAIN = 2 ** 40;
+export { BANK_DOMAIN };
 
 const SEED_BANKS: Record<TierId, readonly number[]> = {
   easy: easySeeds,

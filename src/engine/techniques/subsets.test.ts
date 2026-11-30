@@ -201,6 +201,25 @@ describe('subset techniques (level 3-5)', () => {
     expect(findSubset(c, 2)).toBeNull();
   });
 
+  it('returns null from findSubset(c, 3) when 3 regions occupy only 2 lines', () => {
+    // Regions 0, 1, 2 are confined to rows 0 and 1 while region 3 also occupies
+    // cells 4 and 9 in those rows, and no valid subset-3 exists elsewhere.
+    // prettier-ignore
+    const layout: Layout = {
+      size: 5,
+      regions: [
+        0, 0, 1, 2, 3,
+        0, 1, 1, 2, 3,
+        4, 4, 4, 4, 3,
+        4, 3, 3, 3, 3,
+        4, 4, 4, 4, 4,
+      ],
+    };
+    const c = initialCandidates(layout);
+    expect(findSubset(c, 3)).toBeNull();
+    expect(findLevel4(c)).toBeNull();
+  });
+
   it('finds subset-3 when 3 regions are confined to the same 3 rows', () => {
     const c = initialCandidates(SUBSET_3_REGIONS_IN_ROWS);
 
