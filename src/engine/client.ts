@@ -10,6 +10,7 @@ interface PendingRequest {
   resolve: (puzzle: GeneratedPuzzle) => void;
   reject: (reason: unknown) => void;
   cleanupAbort: () => void;
+  signal: AbortSignal | undefined;
 }
 
 let worker: Worker | null = null;
@@ -47,7 +48,7 @@ function resetWorker(reason: Error): void {
   pending.clear();
   for (const entry of remaining) {
     entry.cleanupAbort();
-    entry.reject(reason);
+    entry.reject(entry.signal?.aborted ? createAbortError() : reason);
   }
 }
 
@@ -119,6 +120,7 @@ function generateInWorker(
         reject(reason);
       },
       cleanupAbort,
+      signal,
     });
 
     const request: WorkerRequest = { id, tier, n };

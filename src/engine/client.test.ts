@@ -421,6 +421,51 @@ describe('generateAsync Web Worker path', () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  it(
+    'rejects all concurrent requests sharing an AbortSignal with AbortError',
+    async () => {
+      vi.resetModules();
+      vi.stubGlobal('Worker', MockWorker);
+
+      const { generateAsync: workerGenerateAsync } =
+        await import('./client.ts');
+      const controller = new AbortController();
+
+      const first = workerGenerateAsync('easy', 0, {
+        signal: controller.signal,
+      });
+      const second = workerGenerateAsync('easy', 1, {
+        signal: controller.signal,
+      });
+
+      expect(MockWorker.instances).toHaveLength(1);
+      const worker = MockWorker.instances[0];
+      controller.abort();
+
+      let err1: unknown;
+      let err2: unknown;
+      try {
+        await first;
+      } catch (err) {
+        err1 = err;
+      }
+      try {
+        await second;
+      } catch (err) {
+        err2 = err;
+      }
+
+      expect(err1).toBeInstanceOf(DOMException);
+      expect((err1 as DOMException).name).toBe('AbortError');
+      expect(err2).toBeInstanceOf(DOMException);
+      expect((err2 as DOMException).name).toBe('AbortError');
+      expect(worker.terminated).toBe(true);
+      expect(worker.messageListenerCount).toBe(0);
+      expect(worker.errorListenerCount).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
 });
 
 describe('worker.ts message handler', () => {
