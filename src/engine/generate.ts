@@ -1,6 +1,7 @@
 import { attemptPuzzle } from './attempt.ts';
 import type { Grade } from './grade.ts';
-import { attemptSeed, levelSeed } from './prng.ts';
+import { attemptSeed } from './prng.ts';
+import { getLevelSeed } from './seedbank.ts';
 import type { Puzzle, TierId } from './types.ts';
 
 export interface GeneratedPuzzle {
@@ -36,7 +37,7 @@ export function generatePuzzle(
 ): GeneratedPuzzle {
   const maxAttempts = options?.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
   const shouldStop = options?.shouldStop;
-  const baseSeed = levelSeed(tier, n);
+  const baseSeed = getLevelSeed(tier, n);
 
   for (let i = 0; i < maxAttempts; i++) {
     if (shouldStop?.()) {

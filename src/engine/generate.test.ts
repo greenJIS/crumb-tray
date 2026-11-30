@@ -6,6 +6,7 @@ import { randomSolution } from './layout.ts';
 import { attemptSeed, createRng, levelSeed } from './prng.ts';
 import { growRegions } from './regions.ts';
 import { isSolved, validatePuzzleShape } from './rules.ts';
+import { bankSize, getLevelSeed } from './seedbank.ts';
 import { countSolutions } from './solver.ts';
 import { TIERS } from './tiers.ts';
 import type { TierId } from './types.ts';
@@ -30,7 +31,7 @@ function verifyTierLevels(
     expect(generated.seed).toBeGreaterThanOrEqual(0);
     expect(generated.seed).toBeLessThanOrEqual(0xffffffff);
     expect(generated.seed).toBe(
-      attemptSeed(levelSeed(tier, n), generated.attempts - 1),
+      attemptSeed(getLevelSeed(tier, n), generated.attempts - 1),
     );
 
     const { puzzle, grade } = generated;
@@ -137,9 +138,22 @@ describe('generatePuzzle', () => {
         generatePuzzle('easy', 0, { shouldStop: () => true }),
       ).toThrow(GenerationError);
 
+      let multiAttemptEasy: number | null = null;
+      const easyStart = bankSize('easy');
+      for (let n = easyStart; n < easyStart + 100; n++) {
+        if (generatePuzzle('easy', n).attempts >= 2) {
+          multiAttemptEasy = n;
+          break;
+        }
+      }
+      expect(multiAttemptEasy).not.toBeNull();
+      if (multiAttemptEasy === null) return;
+
       let calls = 0;
       expect(() =>
-        generatePuzzle('easy', 0, { shouldStop: () => ++calls >= 2 }),
+        generatePuzzle('easy', multiAttemptEasy, {
+          shouldStop: () => ++calls >= 2,
+        }),
       ).toThrow(GenerationError);
       expect(calls).toBe(2);
     },
@@ -150,7 +164,8 @@ describe('generatePuzzle', () => {
     'throws GenerationError when maxAttempts: 1 is exhausted on a level needing more attempts',
     () => {
       let multiAttemptLevel: number | null = null;
-      for (let n = 0; n < 100; n++) {
+      const mediumStart = bankSize('medium');
+      for (let n = mediumStart; n < mediumStart + 100; n++) {
         const result = generatePuzzle('medium', n);
         if (result.attempts > 1) {
           multiAttemptLevel = n;

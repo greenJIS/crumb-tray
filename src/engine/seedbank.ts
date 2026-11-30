@@ -1,0 +1,42 @@
+import { levelSeed } from './prng.ts';
+import easySeeds from './seedbank/easy.json';
+import expertSeeds from './seedbank/expert.json';
+import hardSeeds from './seedbank/hard.json';
+import masterSeeds from './seedbank/master.json';
+import mediumSeeds from './seedbank/medium.json';
+import type { TierId } from './types.ts';
+
+export const BANK_DOMAIN = 2 ** 40;
+
+const SEED_BANKS: Record<TierId, readonly number[]> = {
+  easy: easySeeds,
+  medium: mediumSeeds,
+  hard: hardSeeds,
+  expert: expertSeeds,
+  master: masterSeeds,
+};
+
+function getBank(tier: TierId): readonly number[] {
+  if (!Object.prototype.hasOwnProperty.call(SEED_BANKS, tier)) {
+    throw new RangeError(`unknown tier: ${String(tier)}`);
+  }
+  return SEED_BANKS[tier];
+}
+
+/**
+ * Returns the number of pre-vetted banked seeds available for `tier`.
+ */
+export function bankSize(tier: TierId): number {
+  return getBank(tier).length;
+}
+
+/**
+ * Returns the banked seed for `(tier, n)` when `n < bankSize(tier)`, falling back to `levelSeed(tier, n)`.
+ */
+export function getLevelSeed(tier: TierId, n: number): number {
+  const bank = getBank(tier);
+  if (Number.isSafeInteger(n) && n >= 0 && n < bank.length) {
+    return bank[n];
+  }
+  return levelSeed(tier, n);
+}
