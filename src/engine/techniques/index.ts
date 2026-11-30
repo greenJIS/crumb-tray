@@ -6,6 +6,7 @@ import {
 } from '../candidates.ts';
 import type { TechniqueLevel } from '../types.ts';
 import { findLevel1 } from './level1.ts';
+import { findLevel2 } from './level2.ts';
 
 export type TechniqueName =
   | 'single-in-region'
@@ -30,7 +31,7 @@ export interface Step {
 
 export type LevelFinder = (c: Candidates) => Step | null;
 
-const LEVEL_FINDERS: readonly LevelFinder[] = [findLevel1];
+const LEVEL_FINDERS: readonly LevelFinder[] = [findLevel1, findLevel2];
 
 export function findStep(c: Candidates, maxLevel: TechniqueLevel): Step | null {
   if (isComplete(c)) return null;
