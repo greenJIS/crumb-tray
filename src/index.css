@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-cream: #fbf3e4;
+  --color-crust: #d99a4e;
+  --color-cocoa: #5a3a1a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}

@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.vite
+*.local
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# local tooling
+.claude/
+.superpowers/
+graphify-out/
