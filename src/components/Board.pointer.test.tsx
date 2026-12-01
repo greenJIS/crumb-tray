@@ -27,6 +27,7 @@ if (typeof window.PointerEvent === 'undefined') {
 function renderInteractiveBoard(
   overrides: Partial<{
     placementMode: PlacementMode;
+    visuals: 'full' | 'overlay';
     onTap: (cell: number) => void;
     onAlt: (cell: number) => void;
     onPaint: (cells: readonly number[], add: boolean) => void;
@@ -52,6 +53,7 @@ function renderInteractiveBoard(
       onCrumb={onCrumb}
       onCookie={onCookie}
       placementMode={overrides.placementMode ?? 'both'}
+      visuals={overrides.visuals}
       onTap={onTap}
       onAlt={onAlt}
       onPaint={onPaint}
@@ -152,6 +154,7 @@ describe('Board pointer gestures', () => {
         onCookie={vi.fn()}
         onPaint={onPaint}
         onPreview={onPreview}
+        visuals="full"
       />,
     );
     const grid = screen.getByRole('grid');
@@ -315,5 +318,30 @@ describe('Board pointer gestures', () => {
       vi.advanceTimersByTime(DOUBLE_TAP_MS);
     });
     expect(onTap).not.toHaveBeenCalled();
+  });
+
+  it('supports pointer-down, paint, and tap flows in overlay mode', () => {
+    vi.useFakeTimers();
+    const { cells, onPaint, onPreview, onTap } = renderInteractiveBoard({
+      visuals: 'overlay',
+    });
+
+    fireEvent.pointerDown(cells[0], { pointerId: 1, button: 0 });
+    fireEvent.pointerEnter(cells[1], { pointerId: 1 });
+    fireEvent.pointerEnter(cells[2], { pointerId: 1 });
+    expect(onPreview).toHaveBeenLastCalledWith([0, 1, 2]);
+
+    fireEvent.pointerUp(cells[2], { pointerId: 1, button: 0 });
+    expect(onPaint).toHaveBeenCalledTimes(1);
+    expect(onPaint).toHaveBeenCalledWith([0, 1, 2], true);
+    expect(onPreview).toHaveBeenLastCalledWith([]);
+
+    fireEvent.pointerDown(cells[4], { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(DOUBLE_TAP_MS);
+    });
+    expect(onTap).toHaveBeenCalledTimes(1);
+    expect(onTap).toHaveBeenCalledWith(4);
   });
 });

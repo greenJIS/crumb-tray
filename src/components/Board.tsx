@@ -3,6 +3,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -17,6 +18,8 @@ import {
 import type { PlacementMode } from '../game/settings.ts';
 import type { GameState } from '../game/types.ts';
 import { cellLabel } from '../lib/text.ts';
+import { SQUASH } from '../scene/model/constants.ts';
+import { trayLayout } from '../scene/model/trayLayout.ts';
 import { Cell } from './Cell.tsx';
 
 export interface BoardProps {
@@ -27,6 +30,8 @@ export interface BoardProps {
   readonly onCrumb: (cell: number) => void;
   readonly onCookie: (cell: number) => void;
   readonly placementMode?: PlacementMode;
+  readonly visuals?: 'full' | 'overlay';
+  readonly canvas?: ReactNode;
   readonly onTap?: (cell: number) => void;
   readonly onAlt?: (cell: number) => void;
   readonly onPaint?: (cells: readonly number[], add: boolean) => void;
@@ -53,6 +58,8 @@ export function Board({
   onCrumb,
   onCookie,
   placementMode = 'both',
+  visuals = 'full',
+  canvas,
   onTap,
   onAlt,
   onPaint,
@@ -62,12 +69,15 @@ export function Board({
   const { size, regions } = game.puzzle;
   const total = size * size;
   const [focusedCell, setFocusedCell] = useState(0);
+  const [rootW, setRootW] = useState(0);
   const activeCell = focusedCell < total ? focusedCell : 0;
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const windowCleanupRef = useRef<(() => void) | null>(null);
   const machineRef = useRef<GestureMachine | null>(null);
+  const prevVisualsRef = useRef(visuals);
 
   const latestRef = useRef({
     placementMode,
@@ -107,6 +117,24 @@ export function Board({
       cancelGesture();
     };
   }, [cancelGesture]);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      setRootW(entry.contentRect.width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (prevVisualsRef.current === visuals) return;
+    prevVisualsRef.current = visuals;
+    cancelGesture();
+  }, [visuals, cancelGesture]);
 
   function getMachine(): GestureMachine {
     if (machineRef.current === null) {
@@ -208,10 +236,29 @@ export function Board({
   const conflictSet = new Set(conflictCells);
   const dragSet = new Set(dragCells);
 
+  const isOverlay = visuals === 'overlay';
+  const layout = trayLayout(size, rootW, isOverlay);
+
+  const contentStyle: CSSProperties | undefined = isOverlay
+    ? {
+        minWidth: layout.canvasW,
+        height: layout.canvasH,
+        paddingLeft: layout.rimPx,
+        paddingRight: layout.rimPx,
+        paddingTop: (layout.canvasH - layout.gridPxH) / 2,
+      }
+    : undefined;
+
   const gridStyle: TrayStyle = {
     '--tray-min': `${size * 32}px`,
     '--tray-max': `${size * 44}px`,
     '--n': String(size),
+    ...(isOverlay
+      ? {
+          transform: `scaleY(${SQUASH})`,
+          transformOrigin: 'top',
+        }
+      : {}),
   };
 
   function moveFocus(next: number) {
@@ -257,47 +304,60 @@ export function Board({
   }
 
   return (
-    <div className="w-full overflow-auto">
-      <div
-        ref={gridRef}
-        role="grid"
-        aria-label={`Baking tray, ${size} by ${size}`}
-        style={gridStyle}
-        onPointerMove={handleGridPointerMove}
-        onBlur={handleGridBlur}
-        onContextMenu={(event) => event.preventDefault()}
-        className="mx-auto grid w-full max-w-(--tray-max) min-w-(--tray-min) touch-none grid-cols-[repeat(var(--n),minmax(0,1fr))] border-2 border-cocoa select-none"
-      >
-        {Array.from({ length: size }, (_, r) => (
-          <div key={r} role="row" className="contents">
-            {Array.from({ length: size }, (_, c) => {
-              const cell = r * size + c;
-              return (
-                <Cell
-                  key={cell}
-                  cell={cell}
-                  state={game.cells[cell]}
-                  region={regions[cell]}
-                  edges={regionEdges(regions, size, cell)}
-                  label={cellLabel(game.puzzle, game.cells, cell)}
-                  isHint={hintSet.has(cell)}
-                  isConflict={conflictSet.has(cell)}
-                  isDrag={dragSet.has(cell)}
-                  tabIndex={cell === activeCell ? 0 : -1}
-                  buttonRef={(el) => {
-                    cellRefs.current[cell] = el;
-                  }}
-                  onFocus={() => setFocusedCell(cell)}
-                  onKeyDown={(event) => handleKeyDown(cell, event)}
-                  onPointerDown={(event) => handleCellPointerDown(cell, event)}
-                  onPointerEnter={(event) =>
-                    handleCellPointerEnter(cell, event)
-                  }
-                />
-              );
-            })}
+    <div ref={rootRef} className="w-full overflow-auto">
+      <div className="relative" style={contentStyle}>
+        {rootW > 0 && canvas != null && (
+          <div
+            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
+            style={{ width: layout.canvasW, height: layout.canvasH }}
+          >
+            {canvas}
           </div>
-        ))}
+        )}
+        <div
+          ref={gridRef}
+          role="grid"
+          aria-label={`Baking tray, ${size} by ${size}`}
+          style={gridStyle}
+          onPointerMove={handleGridPointerMove}
+          onBlur={handleGridBlur}
+          onContextMenu={(event) => event.preventDefault()}
+          className="mx-auto grid w-full max-w-(--tray-max) min-w-(--tray-min) touch-none grid-cols-[repeat(var(--n),minmax(0,1fr))] border-2 border-cocoa select-none"
+        >
+          {Array.from({ length: size }, (_, r) => (
+            <div key={r} role="row" className="contents">
+              {Array.from({ length: size }, (_, c) => {
+                const cell = r * size + c;
+                return (
+                  <Cell
+                    key={cell}
+                    cell={cell}
+                    state={game.cells[cell]}
+                    region={regions[cell]}
+                    edges={regionEdges(regions, size, cell)}
+                    label={cellLabel(game.puzzle, game.cells, cell)}
+                    isHint={hintSet.has(cell)}
+                    isConflict={conflictSet.has(cell)}
+                    isDrag={dragSet.has(cell)}
+                    visuals={visuals}
+                    tabIndex={cell === activeCell ? 0 : -1}
+                    buttonRef={(el) => {
+                      cellRefs.current[cell] = el;
+                    }}
+                    onFocus={() => setFocusedCell(cell)}
+                    onKeyDown={(event) => handleKeyDown(cell, event)}
+                    onPointerDown={(event) =>
+                      handleCellPointerDown(cell, event)
+                    }
+                    onPointerEnter={(event) =>
+                      handleCellPointerEnter(cell, event)
+                    }
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
