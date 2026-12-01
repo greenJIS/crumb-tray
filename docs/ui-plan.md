@@ -26,10 +26,10 @@ colours far apart.
 
 ## 2. Screens
 
-### 2.1 Loading
+### 2.1 Loading (dropped)
 
-Cream background, a cookie baking animation, and a progress bar. Shows while the 3D scene and the first puzzle load.
-Held for at least 600 ms to avoid a flash.
+Dropped per SRS `N-5`: there is no loading screen. The playable flat board is the first paint while the 3D scene
+loads lazily.
 
 ### 2.2 Home
 

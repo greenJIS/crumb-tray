@@ -20,8 +20,8 @@ others the work needs. The SRS wins if documents disagree. `docs/` is tracked in
 ## Environment
 
 - Node 24, pinned in `.nvmrc`. Package manager: npm.
-- Stack: React, TypeScript (`strict`, no `any`), Vite, Tailwind CSS v4, three.js with `@react-three/fiber` and
-  `@react-three/drei`, Zustand, Vitest, ESLint, Prettier.
+- Stack: React, TypeScript (`strict`, no `any`), Vite, Tailwind CSS v4, three.js with `@react-three/fiber`, Zustand,
+  Vitest, ESLint, Prettier.
 - Static files only. `vite.config.ts` reads `VITE_BASE` for sub-path hosting such as GitHub Pages.
 
 ## Commands
