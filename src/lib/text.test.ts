@@ -9,6 +9,7 @@ import {
   NOTICE_NEED_DOUBLE_TAP,
   NOTICE_NEED_HOLD,
   REGION_NAMES,
+  SCENE_FALLBACK_TEXT,
   TECHNIQUE_TEXT,
 } from './text.ts';
 
@@ -103,6 +104,9 @@ describe('REGION_NAMES and constants', () => {
     expect(NO_HINT_TEXT).toBe('No hint available right now.');
     expect(NOTICE_NEED_DOUBLE_TAP).toBe('Double tap to place a cookie.');
     expect(NOTICE_NEED_HOLD).toBe('Press and hold to place a cookie.');
+    expect(SCENE_FALLBACK_TEXT).toBe(
+      '3D view is unavailable. Showing the flat board.',
+    );
   });
 });
 
