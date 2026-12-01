@@ -1,0 +1,112 @@
+import type { Puzzle, TechniqueName } from '../engine/index.ts';
+import type { Hint } from '../game/hints.ts';
+import type { CellState } from '../game/types.ts';
+
+export const REGION_NAMES: readonly string[] = [
+  'vanilla',
+  'chocolate',
+  'strawberry',
+  'mint',
+  'blueberry',
+  'lemon',
+  'caramel',
+  'lavender',
+  'peach',
+  'matcha',
+  'raspberry',
+  'tangerine',
+  'seafoam',
+  'honey',
+  'sky',
+  'coconut',
+];
+
+export const NO_HINT_TEXT = 'No hint available right now.';
+export const NOTICE_NEED_DOUBLE_TAP = 'Double tap to place a cookie.';
+export const NOTICE_NEED_HOLD = 'Press and hold to place a cookie.';
+
+export const TECHNIQUE_TEXT: Record<TechniqueName, string> = {
+  'single-in-region':
+    'Single in region: only one open cell remains in this region.',
+  'single-in-row': 'Single in row: only one open cell remains in this row.',
+  'single-in-column':
+    'Single in column: only one open cell remains in this column.',
+  'region-in-line':
+    'Region in line: all spots for a region lie on one line, ruling out other cells on that line.',
+  'line-in-region':
+    'Line in region: all spots on a line lie in one region, ruling out other cells in that region.',
+  'adjacent-block':
+    'Adjacent block: placing a cookie here would block every remaining spot in another unit.',
+  'subset-2':
+    'Subset of 2: two units share the same two lines or regions, ruling out other cells there.',
+  'subset-3':
+    'Subset of 3: three units share the same three lines or regions, ruling out other cells there.',
+  'subset-4':
+    'Subset of 4: four units share the same four lines or regions, ruling out other cells there.',
+  contradiction:
+    'Contradiction: placing a cookie here leads to an impossible board.',
+};
+
+const CELL_STATE_LABEL: Record<CellState, string> = {
+  empty: 'empty',
+  crumb: 'crumb',
+  cookie: 'cookie',
+  locked: 'locked crumb',
+};
+
+function formatRowCol(cell: number, size: number): string {
+  const row = Math.floor(cell / size) + 1;
+  const col = (cell % size) + 1;
+  return `row ${row}, column ${col}`;
+}
+
+function regionName(region: number): string {
+  return REGION_NAMES[region] ?? `region ${region}`;
+}
+
+/**
+ * Formats a human-readable message describing a hint.
+ */
+export function hintText(hint: Hint, size?: number): string {
+  if (hint.kind === 'wrong-crumbs') {
+    const count = hint.cells.length;
+    return count === 1
+      ? '1 crumb rules out a cookie spot.'
+      : `${count} crumbs rule out cookie spots.`;
+  }
+
+  if (hint.kind === 'region') {
+    return `Focus on the ${regionName(hint.region)} region next.`;
+  }
+
+  const { technique } = hint.step;
+  const detail = TECHNIQUE_TEXT[technique];
+  if (hint.cells.length === 0) {
+    return `${technique}: ${detail}`;
+  }
+
+  if (size !== undefined && Number.isInteger(size) && size > 0) {
+    const coords = hint.cells
+      .map((cell) => formatRowCol(cell, size))
+      .join('; ');
+    return `${technique}: ${detail} (${coords})`;
+  }
+
+  const cells = hint.cells.map((cell) => `#${cell + 1}`).join(', ');
+  const noun = hint.cells.length === 1 ? 'cell' : 'cells';
+  return `${technique}: ${detail} (${noun} ${cells})`;
+}
+
+/**
+ * Formats an accessible label for a board cell with 1-based row and column.
+ */
+export function cellLabel(
+  puzzle: Puzzle,
+  cells: readonly CellState[],
+  cell: number,
+): string {
+  const coords = formatRowCol(cell, puzzle.size);
+  const region = regionName(puzzle.regions[cell]);
+  const state = CELL_STATE_LABEL[cells[cell]];
+  return `${coords}, region ${region}, ${state}`;
+}
