@@ -12,7 +12,7 @@ const AUTO_OFF: ActionSettings = {
   autoCrumbsRegion: false,
 };
 
-function level2Game(): GameState {
+function level2Game(hints?: number): GameState {
   // 5x5 layout with no level 1 step initially; level 2 adjacent-block eliminates cell 2.
   const puzzle: Puzzle = {
     size: 5,
@@ -26,14 +26,17 @@ function level2Game(): GameState {
     ],
     solution: [0, 2, 4, 1, 3],
   };
-  return newGame({
-    puzzle,
-    tier: 'medium',
-    level: 0,
-    seed: 0,
-    attempts: 1,
-    grade: gradePuzzle(puzzle),
-  });
+  return newGame(
+    {
+      puzzle,
+      tier: 'medium',
+      level: 0,
+      seed: 0,
+      attempts: 1,
+      grade: gradePuzzle(puzzle),
+    },
+    hints,
+  );
 }
 
 describe('requestHint', () => {
@@ -170,6 +173,27 @@ describe('applyHint', () => {
       expect(hint).not.toBeNull();
       if (!hint) break;
       state = applyHint(state, hint, DEFAULT_SETTINGS);
+    }
+    expect(state.status).toBe('won');
+    expect(cookiesOf(state).length).toBe(state.puzzle.size);
+  });
+
+  it('solves a hand-built level 2 layout to won, placing the solution cookie when only a region hint is left', () => {
+    let state = level2Game(99);
+    for (let i = 0; i < 200 && state.status === 'playing'; i++) {
+      const hint = requestHint(state);
+      expect(hint).not.toBeNull();
+      if (!hint) break;
+      if (hint.kind === 'region') {
+        const target = solutionCells(state.puzzle).find(
+          (cell) => state.puzzle.regions[cell] === hint.region,
+        );
+        expect(target).toBeDefined();
+        if (target === undefined) break;
+        state = placeCookie(state, target, DEFAULT_SETTINGS).state;
+      } else {
+        state = applyHint(state, hint, DEFAULT_SETTINGS);
+      }
     }
     expect(state.status).toBe('won');
     expect(cookiesOf(state).length).toBe(state.puzzle.size);
