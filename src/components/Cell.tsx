@@ -18,6 +18,7 @@ export interface CellProps {
   readonly isHint: boolean;
   readonly isConflict: boolean;
   readonly isDrag: boolean;
+  readonly visuals?: 'full' | 'overlay';
   readonly tabIndex: 0 | -1;
   readonly buttonRef: (el: HTMLButtonElement | null) => void;
   readonly onFocus: () => void;
@@ -35,6 +36,7 @@ export function Cell({
   isHint,
   isConflict,
   isDrag,
+  visuals = 'full',
   tabIndex,
   buttonRef,
   onFocus,
@@ -42,7 +44,8 @@ export function Cell({
   onPointerDown,
   onPointerEnter,
 }: CellProps) {
-  const bgClass = REGION_BG[region] ?? 'bg-cream';
+  const isOverlay = visuals === 'overlay';
+  const bgClass = isOverlay ? '' : (REGION_BG[region] ?? 'bg-cream');
   const borderTop = edges.top
     ? 'border-t-2 border-t-cocoa'
     : 'border-t border-t-cocoa/25';
@@ -60,7 +63,7 @@ export function Cell({
     : isHint
       ? 'ring-4 ring-inset ring-cocoa'
       : '';
-  const dragClass = isDrag ? 'brightness-90' : '';
+  const dragClass = isDrag ? (isOverlay ? 'bg-cocoa/15' : 'brightness-90') : '';
 
   return (
     <button
@@ -81,19 +84,19 @@ export function Cell({
       onPointerEnter={onPointerEnter}
       className={`relative flex aspect-square items-center justify-center select-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cocoa ${bgClass} ${borderTop} ${borderRight} ${borderBottom} ${borderLeft} ${ringClass} ${dragClass}`}
     >
-      {state === 'crumb' && (
+      {!isOverlay && state === 'crumb' && (
         <span
           aria-hidden="true"
           className="pointer-events-none size-2 rounded-full bg-cocoa"
         />
       )}
-      {state === 'cookie' && (
+      {!isOverlay && state === 'cookie' && (
         <span
           aria-hidden="true"
           className="pointer-events-none size-3/4 rounded-full bg-crust ring-2 ring-cocoa"
         />
       )}
-      {state === 'locked' && (
+      {!isOverlay && state === 'locked' && (
         <span
           aria-hidden="true"
           className="pointer-events-none relative flex size-4 items-center justify-center"
