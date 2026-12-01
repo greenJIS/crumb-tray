@@ -7,9 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A web remake of the "Petdoku" logic puzzle (entry 154 in `../offline-games-index.md`, Offline Games 3.16.1), with a
 cookie in place of the cat and a cozy 3D look. Static web app, no backend, no accounts.
 
-**Status:** design documents (`docs/plan.md`, `docs/srs.md`, `docs/ui-plan.md`), pure-TS engine (`src/engine/`), and
-the 2D flat playable game (`src/game/`, `src/storage/`, `src/store/`, `src/components/`, `src/hooks/`, `src/lib/`) are
-complete. The 3D scene (`src/scene/`), sound, and tutorial are deferred to later phases.
+**Status:** design documents (`docs/plan.md`, `docs/srs.md`, `docs/ui-plan.md`), pure-TS engine (`src/engine/`), the
+2D flat playable game (`src/game/`, `src/storage/`, `src/store/`, `src/components/`, `src/hooks/`, `src/lib/`), and
+the 3D scene (`src/scene/`) are complete. Sound and tutorial are deferred to later phases.
 
 ## Process: AI-DLC
 
@@ -64,7 +64,7 @@ Pure-TypeScript puzzle rules, human-technique solver/grader, deterministic gener
 
 ### Flat game (`src/game/`, `src/storage/`, `src/store/`, `src/components/`, `src/hooks/`, `src/lib/`)
 
-2D playable game on top of the engine; serves as the N-7 fallback board when 3D is added later.
+2D playable game on top of the engine; takes all input in `overlay` mode and serves as the N-7 fallback board.
 
 - **Rules:** `src/game/` stays pure TS (no `react`, `zustand`, or DOM). Stores never import components. Relative
   imports use explicit `.ts` and `.tsx` extensions. `src/game/testing.ts` is imported only from `*.test.ts` and
@@ -77,27 +77,48 @@ Pure-TypeScript puzzle rules, human-technique solver/grader, deterministic gener
     `gameStorage.ts`) using keys `crumbtray:settings:v1`, `crumbtray:stats:v1`, `crumbtray:game:v1`
   - `src/store/` — Zustand stores (`settingsStore.ts`, `statsStore.ts`, `gameStore.ts`) and injectable worker client
     (`engineClient.ts`)
-  - `src/components/` — 2D flat board (`Board.tsx`, `Cell.tsx`, `regionStyles.ts`), HUD (`Hud.tsx`, `Hearts.tsx`,
-    `Timer.tsx`, `ActionToggle.tsx`, `HintBar.tsx`, `Toast.tsx`), modal frame (`Modal.tsx`), screens
-    (`screens/HomeScreen.tsx`, `screens/GameScreen.tsx`), modals (`modals/WinModal.tsx`, `modals/FailModal.tsx`,
-    `modals/PauseModal.tsx`, `modals/SettingsModal.tsx`)
-  - `src/hooks/` — `useGameTimer.ts`, `useGameKeys.ts`, `useAutosave.ts`
-  - `src/lib/` — `text.ts`, `tierLabels.ts`
+  - `src/components/` — 2D flat board (`Board.tsx`, `Cell.tsx`, `regionStyles.ts`), 3D scene wrapper (`SceneLayer.tsx`,
+    `SceneErrorBoundary.tsx`), HUD (`Hud.tsx`, `Hearts.tsx`, `Timer.tsx`, `ActionToggle.tsx`, `HintBar.tsx`,
+    `Toast.tsx`), modal frame (`Modal.tsx`), screens (`screens/HomeScreen.tsx`, `screens/GameScreen.tsx`), modals
+    (`modals/WinModal.tsx`, `modals/FailModal.tsx`, `modals/PauseModal.tsx`, `modals/SettingsModal.tsx`)
+  - `src/hooks/` — `useGameTimer.ts`, `useGameKeys.ts`, `useAutosave.ts`, `useReducedMotion.ts`
+  - `src/lib/` — `text.ts`, `tierLabels.ts`, `webgl.ts`
 
-### Coverage and deferrals (flat playable phase)
+### 3D scene (`src/scene/`)
 
-- **Covered:** FR-5 to FR-12 (cells 44 px where tray fits, else 32 px with scroll), FR-13/FR-15 (partial: no
-  animation, conflicts shown only after wrong cookie), FR-14, FR-16 to FR-27, FR-32, FR-33 to FR-33b, FR-36 (flat
-  subset: placement mode, auto-crumbs, auto-crumbs region, show conflicts, show timer), FR-37 to FR-40, N-8 (partial:
-  labels, focus rings, 44 px buttons; no focus live region, contrast not checked beyond region hex tokens).
+Output-only three.js / `@react-three/fiber` view (`frameloop="demand"`) rendered behind the transparent `overlay`
+flat `Board`. The flat `Board` keeps all pointer, drag, keyboard, and ARIA input.
+
+- **Rules:** `src/scene/model/` is pure TypeScript with no `src/store/`, no `react`, `three`, or `zustand`, importing
+  only types from `src/game/types.ts` and `createRng` from `src/engine/prng.ts`. Only `TrayScene.tsx` and
+  `src/scene/render/**` import `three` or `@react-three/*`. Nothing under `src/scene/` imports `src/store/`. Relative
+  imports use explicit `.ts` and `.tsx` extensions.
+- **Directory map:**
+  - `src/scene/` — `types.ts` (scene props and transition types) and `TrayScene.tsx` (lazy default-exported `<Canvas>`
+    entry)
+  - `src/scene/model/` — pure TS geometry, layout, diffs, and animation (`constants.ts`, `trayLayout.ts`,
+    `cameraFit.ts`, `diffCells.ts`, `scatter.ts`, `timelines.ts`)
+  - `src/scene/render/` — R3F render components (`useSceneFrames.ts`, `Tray.tsx`, `Dough.tsx`, `Cookie.tsx`,
+    `Crumbs.tsx`, `Sprinkles.tsx`)
+
+### Coverage and deferrals (3D scene phase)
+
+- **Covered:** FR-5 to FR-11, FR-12 (44 px width where tray fits; vertical hit height reduced by 25-degree tilt squash,
+  at least 32 px up to 8x8 on 360 px phones), FR-13/FR-15 (3D wrong-cookie wobble/crack animation; conflicts shown only
+  after wrong cookie), FR-14, FR-16 to FR-27, FR-32, FR-33 to FR-33b, FR-36 (flat subset: placement mode, auto-crumbs,
+  auto-crumbs region, show conflicts, show timer), FR-37 to FR-42, N-5 (98.87 kB initial JS under 450 kB limit;
+  245.29 kB lazy scene chunk), N-7 (WebGL fallback), N-8 (partial: labels, focus rings, 44 px buttons,
+  `prefers-reduced-motion`; no focus live region, contrast not checked beyond region hex tokens).
 - **Deferred to later phases:**
   - Tutorial (FR-34, FR-35), tutorial replay, rules sheet & Rules button, "How to play" card
-  - 3D scene (FR-41, FR-42), sound & vibration (FR-45), colourblind patterns (FR-43)
-  - Loading screen, Home footer, progress strip, landscape layout, Hint modal & Confirm modal (tier change mid-game)
-  - Hint tint of related rows/columns/regions, cookie-bite Hearts icons, drag-count pill
-  - FR-13/FR-14 animations
-  - Settings tabs Look and Sound, dark theme, left-handed layout, reduce-motion & graphics quality settings, player
-    name
+  - Sound & vibration (FR-45), colourblind patterns (FR-43)
+  - FR-12 44 px vertical hit height under tilt squash (about 40, 36, 32, and 29 px at 6x6, 7x7, 8x8, and 16x16 on a
+    360 px phone until pan and zoom are added)
+  - N-4 phone frame-rate measurement and graphics quality setting
+  - Home footer, progress strip, landscape layout, Hint modal & Confirm modal (tier change mid-game)
+  - Hint tint of related rows/columns/regions, cookie-bite Hearts icons and FR-14 bitten-heart animation, drag-count pill
+  - Settings tabs Look and Sound, dark theme, left-handed layout, reduce-motion & graphics quality settings (FR-36),
+    player name
   - Pinch zoom & touch panning for trays wider than screen, region pattern marks
   - Confirm prompt before replacing a saved game (one tap on tier replaces half-played game)
   - N-8 focus live region and contrast measurement

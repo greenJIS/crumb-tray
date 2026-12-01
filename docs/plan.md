@@ -44,7 +44,7 @@ special levels as a later phase.
 | D1 | Own level generator and solver, no original levels | IP safety. The level files are opaque. |
 | D2 | Difficulty graded by technique, not size | Matches the original and the sibling `coodoku` approach. |
 | D3 | Size range per tier (5x5 to 16x16), endless levels, no level page | Owner decision. 9x9+ needs phone zoom. |
-| D4 | three.js through `@react-three/fiber` and `drei` | React-friendly, large ecosystem, matches `pointscape-3d`. |
+| D4 | three.js through `@react-three/fiber` | React-friendly, large ecosystem, matches `pointscape-3d`. |
 | D5 | Fixed tilted camera, no orbit | The player always sees the whole board. |
 | D6 | Rules in pure TypeScript, scene reads state | Testable without a GPU. A 2D fallback is cheap. |
 | D7 | Zustand for state | Small, used by sibling games. |
@@ -70,10 +70,10 @@ Open questions and assumptions are listed in `srs.md` section 2.
   attempt budget with deterministic retries (FR-31), prefetching, and a pre-vetted seed bank (FR-33b).
 - **3D hurts performance on low-end phones.** Impact: bad first impression. Response: render on demand, Low quality
   mode, instanced meshes, the N-7 fallback.
-- **Hard to tap the right cell in a tilted view.** Impact: frustration. Response: large hit areas, a mild camera tilt,
-  hover and press preview.
-- **Double tap and long press fight scrolling.** Impact: missed inputs. Response: `touch-action: none` on the canvas,
-  a mode toggle, settings.
+- **Hard to tap the right cell in a tilted view.** Impact: frustration. Response: an output-only orthographic view tilted
+  25 degrees (`TILT_RAD`), aligned under the squashed flat `Board` (`overlay`), hover and drag preview, and `?flat=1`.
+- **Double tap and long press fight scrolling.** Impact: missed inputs. Response: `touch-action: none` on the flat grid
+  (the canvas has `pointer-events: none`), a mode toggle, settings.
 - **Looks too close to the original.** Impact: IP. Response: own art, names, palette and sounds, with a checklist in
   `ASSETS.md`.
 - **Colour regions hard to tell apart.** Impact: accessibility. Response: patterns (FR-43) and contrast tests.
@@ -83,9 +83,21 @@ Open questions and assumptions are listed in `srs.md` section 2.
 1. **Documents.** `plan.md`, `srs.md`, `ui-plan.md`. Approved by the owner before code.
 2. **Engine.** Types, rules, solver, human techniques, generator, worker, tests. No UI.
 3. **Flat playable.** State, storage, a 2D debug board, settings, undo, hints, lives. Full rules playable.
-4. **3D scene.** Tray, cookies, crumbs, camera, pointer picking, animation.
+4. **3D scene.** Output-only tray, dough, cookies, crumbs, sprinkles, orthographic camera, diff-based animation.
 5. **Polish.** Tutorial, sound, themes, win and fail flows, accessibility pass, performance pass.
 6. **Release.** Static build, base path for hosting, README, `ASSETS.md`.
+
+### Phase 4 bundle baseline and deferrals
+
+- **Baseline and bundle gate (Task 1, commit `0677c3d`):** initial JS before 3D scene code (`index-Bxhus7IF.js`) was
+  `96.42 kB` gzip (`level 9`, `1 kB = 1000 bytes`). Post-scene initial JS is `98.87 kB` gzip (`limit: 450 kB`, N-5)
+  and the lazy scene chunk (`TrayScene-*.js`) is `245.29 kB` gzip (`estimate: 250 kB`).
+- **Deferred from Phase 4 (per SRS section 15 item 1):**
+  - **N-4:** phone frame-rate measurement (60 fps) and graphics quality setting.
+  - **FR-36:** persisted reduce-motion and graphics quality settings (OS `prefers-reduced-motion` is honoured).
+  - **FR-43:** colourblind region patterns/symbols.
+  - **FR-12:** 44 px vertical hit height under the 25-degree tilt squash; on a 360 px phone the squashed `overlay`
+    grid gives about 40 px at 6x6, 36 px at 7x7, 32 px at 8x8, and 29 px at 16x16 until pan and zoom are added.
 
 Deferred beyond v1: special levels (blocked cells, locked cells), daily puzzle, share cards.
 
@@ -97,7 +109,7 @@ src/
   game/        actions, undo, hints, lives, serialization
   store/       Zustand stores: view, game, settings, stats
   storage/     versioned localStorage envelopes
-  scene/       three.js components: Tray, Cookie, Crumb, camera, picking
+  scene/       output-only 3D: TrayScene, model/ (layout, camera, diffs, timelines), render/ (meshes)
   components/  HUD, modals, screens
   lib/         sound, haptics, time formatting
   hooks/       keyboard, timer, reduced motion
@@ -108,5 +120,6 @@ src/
 - Engine tests loop over fixed seeds: valid solution, exactly one solution, same seed gives the same puzzle.
 - Technique tests use small hand-built boards.
 - Game tests cover placement, auto-crumbs, lives, undo, hint, save and load.
-- Scene tests only check that components mount and that picking maps screen points to cells. Pixels are not tested.
+- Scene tests cover pure layout, camera fit, cell diffs, scatter, and timelines plus lazy/fallback/overlay mounting
+  via stubs; pixels are not tested in jsdom.
 - Manual checks follow `ui-plan.md`.

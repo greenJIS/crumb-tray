@@ -48,7 +48,7 @@ Layout, portrait phone (360 px wide):
 | home    Crumb Tray  gear|   header
 | tier  hearts   time  || |   status row
 |                        |
-|        3D tray         |   square canvas, full width
+|        3D tray         |   squashed overlay canvas
 |                        |
 | [crumb|cookie]  undo   |   action toggle, undo
 | hint (3)        rules  |
@@ -56,7 +56,8 @@ Layout, portrait phone (360 px wide):
 ```
 
 - Landscape and desktop: tray on the left, controls in a column on the right.
-- The canvas is a square that fits the shorter screen side minus the chrome.
+- The canvas is the squashed overlay rectangle (`trayLayout`) under the tilted orthographic camera, sized to fit the
+  tray width plus rim behind the flat grid.
 - Hearts: three cookie-bite icons. A lost life plays a bite animation.
 - Action toggle: one two-state control labelled by icons (crumb, cookie). The active one is raised.
 - Hint button shows the remaining count. Rules button opens a sheet with the three rules and a diagram.
@@ -84,7 +85,8 @@ crumbs, the touching rule, place the rest, use a hint. Skippable at any time.
 
 ## 3. Interaction
 
-- **Picking:** a pointer ray finds the cell. A soft highlight shows the cell under the pointer or finger before release.
+- **Input:** the scene is output-only (`pointer-events: none`); pointer, drag, and tap input stay on the transparent
+  flat grid (`Board` in `overlay` mode), which aligns with the squashed tray and highlights hovered or dragged cells.
 - **Tap:** toggles a crumb (default). **Double tap or long press:** cookie. See FR-8 for the settings.
 - **Drag:** paints crumbs across cells. A small pill near the finger shows how many cells are covered. This idea is
   borrowed from Shikaku's drag-size pill.
@@ -92,7 +94,8 @@ crumbs, the touching rule, place the rest, use a hint. Skippable at any time.
 - **Hint:** the target cell lifts and glows, the related row, column or region tints, and a line of text explains.
 - **Wrong cookie:** it wobbles, cracks into crumbs, a heart is bitten, and a locked crumb remains.
 - **Feedback beyond sight:** every important event has a sound and an optional vibration.
-- **Touch:** `touch-action: none` on the canvas to stop scroll and zoom. Page scrolling stays available outside it.
+- **Touch:** `touch-action: none` on the flat grid (`Board`) to stop scroll and zoom; the canvas takes no pointer
+  events. Page scrolling stays available outside the grid.
 
 ### Keyboard
 
@@ -105,8 +108,8 @@ crumbs, the touching rule, place the rest, use a hint. Skippable at any time.
 | `H` | Hint |
 | `Esc` | Pause |
 
-A visible focus ring is drawn in the scene and the focused cell is announced to screen readers as "row 3, column 5,
-region mint, empty".
+A visible focus ring is drawn on the flat grid (`Cell`) and the focused cell is announced to screen readers as "row 3,
+column 5, region mint, empty".
 
 ## 4. Responsive and quality rules
 

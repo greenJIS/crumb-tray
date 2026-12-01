@@ -153,8 +153,8 @@ analytics that leave the device, daily puzzles and streaks (v1).
 - **N-4.** Performance: 60 fps on a mid-range phone for tray sizes up to 16x16 at the default quality. A "Low" quality
   setting removes shadows and reduces geometry. Frames are drawn only while something animates or the player
   interacts.
-- **N-5.** Initial JavaScript under 450 kB gzipped, excluding lazy-loaded 3D assets. The 3D scene loads lazily and a
-  light loading screen shows meanwhile.
+- **N-5.** Initial JavaScript under 450 kB gzipped, excluding lazy-loaded 3D assets. The 3D scene loads lazily with no
+  loading screen; the flat board is the first paint.
 - **N-6.** Puzzle generation for any tier completes in under 3 seconds on a mid-range phone, or returns the fallback.
 - **N-7.** If WebGL is not available, the game shows a clear message and a flat 2D board that uses the same rules and
   state. This is a safety net, not a design target.
