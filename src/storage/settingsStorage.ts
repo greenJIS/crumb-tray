@@ -1,0 +1,61 @@
+import {
+  DEFAULT_SETTINGS,
+  type PlacementMode,
+  type Settings,
+} from '../game/settings.ts';
+import {
+  isRecord,
+  readEnvelope,
+  STORAGE_KEYS,
+  writeEnvelope,
+} from './envelope.ts';
+
+const SETTINGS_VERSION = 1;
+
+function isPlacementMode(value: unknown): value is PlacementMode {
+  return value === 'double' || value === 'long' || value === 'both';
+}
+
+function parseSettings(data: unknown): Settings | null {
+  if (!isRecord(data)) return null;
+
+  return {
+    placementMode: isPlacementMode(data.placementMode)
+      ? data.placementMode
+      : DEFAULT_SETTINGS.placementMode,
+    autoCrumbs:
+      typeof data.autoCrumbs === 'boolean'
+        ? data.autoCrumbs
+        : DEFAULT_SETTINGS.autoCrumbs,
+    autoCrumbsRegion:
+      typeof data.autoCrumbsRegion === 'boolean'
+        ? data.autoCrumbsRegion
+        : DEFAULT_SETTINGS.autoCrumbsRegion,
+    showConflicts:
+      typeof data.showConflicts === 'boolean'
+        ? data.showConflicts
+        : DEFAULT_SETTINGS.showConflicts,
+    showTimer:
+      typeof data.showTimer === 'boolean'
+        ? data.showTimer
+        : DEFAULT_SETTINGS.showTimer,
+  };
+}
+
+/**
+ * Loads settings from localStorage, falling back field by field to defaults.
+ */
+export function loadSettings(): Settings {
+  return (
+    readEnvelope(STORAGE_KEYS.settings, SETTINGS_VERSION, parseSettings) ?? {
+      ...DEFAULT_SETTINGS,
+    }
+  );
+}
+
+/**
+ * Persists user settings to localStorage.
+ */
+export function saveSettings(settings: Settings): void {
+  writeEnvelope(STORAGE_KEYS.settings, SETTINGS_VERSION, settings);
+}
