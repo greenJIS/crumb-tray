@@ -76,6 +76,13 @@ let prefetch: PrefetchEntry | null = null;
 let activeStartController: AbortController | null = null;
 let startSeq = 0;
 
+function abortActiveStart(): void {
+  if (activeStartController === null) return;
+  const controller = activeStartController;
+  activeStartController = null;
+  controller.abort();
+}
+
 function isAbortError(err: unknown): boolean {
   return (
     (err instanceof Error ||
@@ -219,9 +226,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
 
     start: async (tier) => {
-      if (activeStartController !== null) {
-        activeStartController.abort();
-      }
+      abortActiveStart();
       const controller = new AbortController();
       activeStartController = controller;
       const seq = ++startSeq;
@@ -270,15 +275,17 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
 
     resume: () => {
-      set({ view: 'game', paused: false });
+      set({ view: 'game', paused: false, error: null });
     },
 
     goHome: () => {
+      startSeq += 1;
+      abortActiveStart();
       const { game } = get();
       if (game !== null && game.status === 'playing') {
         saveGame(game);
       }
-      set({ view: 'home' });
+      set({ view: 'home', loading: false, error: null });
     },
 
     retry: () => {
@@ -290,6 +297,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
         hint: null,
         lastEvent: null,
         paused: false,
+        error: null,
       });
       persistTransition(game.status, next);
     },
@@ -370,11 +378,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
  */
 export function resetGameStoreForTests(): void {
   startSeq += 1;
-  if (activeStartController !== null) {
-    const controller = activeStartController;
-    activeStartController = null;
-    controller.abort();
-  }
+  abortActiveStart();
   if (prefetch !== null) {
     const entry = prefetch;
     prefetch = null;

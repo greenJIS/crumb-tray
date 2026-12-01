@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore.ts';
 import { Modal } from '../Modal.tsx';
 
+const NOOP = () => {};
+
 export function PauseModal() {
   const loading = useGameStore((s) => s.loading);
   const error = useGameStore((s) => s.error);
@@ -33,7 +35,7 @@ export function PauseModal() {
   };
 
   return (
-    <Modal title="Paused" onClose={resume}>
+    <Modal title="Paused" onClose={loading ? NOOP : resume}>
       <div className="flex flex-col gap-3">
         {error !== null && (
           <p
@@ -46,8 +48,9 @@ export function PauseModal() {
 
         <button
           type="button"
+          disabled={loading}
           onClick={resume}
-          className="min-h-11 min-w-11 rounded-xl bg-crust px-4 text-sm font-bold text-cocoa transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
+          className="min-h-11 min-w-11 rounded-xl bg-crust px-4 text-sm font-bold text-cocoa transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa disabled:cursor-not-allowed disabled:opacity-60"
         >
           Resume
         </button>

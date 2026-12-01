@@ -264,6 +264,35 @@ describe('useGameKeys', () => {
     expect(useGameStore.getState().hint).toBeNull();
     expect(useGameStore.getState().paused).toBe(false);
   });
+
+  it('ignores repeated keydown events for u, h, and Escape', () => {
+    const onNotice = vi.fn();
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+    useGameStore.getState().crumbAt(0);
+
+    const undoSpy = vi.spyOn(useGameStore.getState(), 'undo');
+    const requestHintSpy = vi.spyOn(useGameStore.getState(), 'requestHint');
+    const togglePauseSpy = vi.spyOn(useGameStore.getState(), 'togglePause');
+
+    render(<KeysHarness enabled={true} onNotice={onNotice} />);
+
+    fireEvent.keyDown(window, { key: 'u', repeat: true });
+    fireEvent.keyDown(window, { key: 'h', repeat: true });
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true });
+    fireEvent.keyDown(window, { key: 'Esc', repeat: true });
+
+    expect(undoSpy).not.toHaveBeenCalled();
+    expect(requestHintSpy).not.toHaveBeenCalled();
+    expect(togglePauseSpy).not.toHaveBeenCalled();
+    expect(onNotice).not.toHaveBeenCalled();
+    expect(useGameStore.getState().game?.cells[0]).toBe('crumb');
+    expect(useGameStore.getState().hint).toBeNull();
+    expect(useGameStore.getState().paused).toBe(false);
+
+    fireEvent.keyDown(window, { key: 'u', repeat: false });
+    expect(undoSpy).toHaveBeenCalledTimes(1);
+    expect(useGameStore.getState().game?.cells[0]).toBe('empty');
+  });
 });
 
 describe('useAutosave', () => {

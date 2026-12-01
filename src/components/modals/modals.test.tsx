@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,6 +112,34 @@ describe('Modal', () => {
     expect(onEscape).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(opener).toHaveFocus();
+  });
+
+  it('ignores repeated Escape keydown while allowing repeated Tab focus wrapping', async () => {
+    const user = userEvent.setup();
+    const onEscape = vi.fn();
+
+    render(<ModalHarness onEscape={onEscape} />);
+    await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+
+    const dialog = screen.getByRole('dialog');
+    const first = within(dialog).getByRole('button', { name: 'First' });
+    const last = within(dialog).getByRole('button', { name: 'Last' });
+
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true });
+    fireEvent.keyDown(window, { key: 'Esc', repeat: true });
+    expect(onEscape).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    last.focus();
+    fireEvent.keyDown(window, { key: 'Tab', repeat: true });
+    expect(first).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true, repeat: true });
+    expect(last).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: 'Escape', repeat: false });
+    expect(onEscape).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
@@ -272,6 +300,38 @@ describe('PauseModal', () => {
     useGameStore.setState({ paused: true });
     rerender(<PauseModal />);
     await user.click(screen.getByRole('button', { name: /resume/i }));
+    expect(useGameStore.getState().paused).toBe(false);
+  });
+
+  it('disables Resume and ignores Esc while loading is true', async () => {
+    const user = userEvent.setup();
+    const realResume = useGameStore.getState().resume;
+    const resumeSpy = vi.fn(() => realResume());
+
+    useGameStore.setState({
+      game: easyGame(),
+      view: 'game',
+      paused: true,
+      loading: true,
+      resume: resumeSpy,
+    });
+
+    const { rerender } = render(<PauseModal />);
+
+    const resumeBtn = screen.getByRole('button', { name: /resume/i });
+    expect(resumeBtn).toBeDisabled();
+
+    await user.click(resumeBtn);
+    await user.keyboard('{Escape}');
+    expect(resumeSpy).not.toHaveBeenCalled();
+    expect(useGameStore.getState().paused).toBe(true);
+
+    useGameStore.setState({ loading: false });
+    rerender(<PauseModal />);
+
+    expect(screen.getByRole('button', { name: /resume/i })).toBeEnabled();
+    await user.keyboard('{Escape}');
+    expect(resumeSpy).toHaveBeenCalledTimes(1);
     expect(useGameStore.getState().paused).toBe(false);
   });
 });

@@ -259,7 +259,11 @@ describe('useGameStore', () => {
     expect(useGameStore.getState().paused).toBe(false);
   });
 
-  it('resume enters game view unpaused and goHome returns home without aborting generation', async () => {
+  it('resume enters game view unpaused and goHome aborts in-flight generation', async () => {
+    const initialStats = emptyStats();
+    initialStats.bonusHints = 2;
+    useStatsStore.setState({ stats: initialStats });
+
     await useGameStore.getState().start('easy');
     useGameStore.getState().togglePause();
     expect(useGameStore.getState().paused).toBe(true);
@@ -274,25 +278,102 @@ describe('useGameStore', () => {
     expect(useGameStore.getState().view).toBe('game');
     expect(useGameStore.getState().paused).toBe(false);
 
-    const deferred = createDeferred<GeneratedPuzzle>();
-    let aborted = false;
+    const resolveDeferred = createDeferred<GeneratedPuzzle>();
+    let abortedOnResolvePath = false;
     setEngineClient({
       generate: (_tier, _n, signal) => {
         signal.addEventListener('abort', () => {
-          aborted = true;
+          abortedOnResolvePath = true;
         });
-        return deferred.promise;
+        return resolveDeferred.promise;
       },
     });
 
-    const pendingStart = useGameStore.getState().start('medium');
+    const pendingResolveStart = useGameStore.getState().start('medium');
     useGameStore.getState().goHome();
-    expect(aborted).toBe(false);
+    expect(abortedOnResolvePath).toBe(true);
+    expect(useGameStore.getState().view).toBe('home');
+    expect(useGameStore.getState().loading).toBe(false);
+    expect(useGameStore.getState().error).toBeNull();
 
-    deferred.resolve(puzzleFor('medium', 0));
-    await pendingStart;
+    resolveDeferred.resolve(puzzleFor('medium', 0));
+    await pendingResolveStart;
+    expect(useGameStore.getState().view).toBe('home');
+    expect(useGameStore.getState().loading).toBe(false);
+    expect(useGameStore.getState().error).toBeNull();
+    expect(useGameStore.getState().game?.tier).toBe('easy');
+    expect(useStatsStore.getState().stats.nextLevel.medium).toBe(0);
+    expect(useStatsStore.getState().stats.bonusHints).toBe(0);
+
+    const statsBeforeRejectStart = emptyStats();
+    statsBeforeRejectStart.bonusHints = 2;
+    useStatsStore.setState({ stats: statsBeforeRejectStart });
+
+    const rejectDeferred = createDeferred<GeneratedPuzzle>();
+    let abortedOnRejectPath = false;
+    setEngineClient({
+      generate: (_tier, _n, signal) => {
+        signal.addEventListener('abort', () => {
+          abortedOnRejectPath = true;
+        });
+        return rejectDeferred.promise;
+      },
+    });
+
+    const pendingRejectStart = useGameStore.getState().start('hard');
+    useGameStore.getState().goHome();
+    expect(abortedOnRejectPath).toBe(true);
+    expect(useGameStore.getState().view).toBe('home');
+    expect(useGameStore.getState().loading).toBe(false);
+    expect(useGameStore.getState().error).toBeNull();
+
+    rejectDeferred.reject(new Error('late generation failure'));
+    await pendingRejectStart;
+    expect(useGameStore.getState().view).toBe('home');
+    expect(useGameStore.getState().loading).toBe(false);
+    expect(useGameStore.getState().error).toBeNull();
+    expect(useGameStore.getState().game?.tier).toBe('easy');
+    expect(useStatsStore.getState().stats.nextLevel.hard).toBe(0);
+    expect(useStatsStore.getState().stats.bonusHints).toBe(2);
+  });
+
+  it('goHome, retry, and resume clear stale error', async () => {
+    setEngineClient({
+      generate: (tier, n) => {
+        if (n >= 1) {
+          return Promise.reject(new Error('Generation failed'));
+        }
+        return Promise.resolve(puzzleFor(tier, n));
+      },
+    });
+
+    await useGameStore.getState().start('easy');
+
+    await useGameStore.getState().newPuzzle();
+    expect(useGameStore.getState().error).toBe('Generation failed');
+
+    useGameStore.getState().goHome();
+    expect(useGameStore.getState().view).toBe('home');
+    expect(useGameStore.getState().error).toBeNull();
+
+    useGameStore.getState().resume();
+    useGameStore.getState().togglePause();
+    await useGameStore.getState().newPuzzle();
+    expect(useGameStore.getState().error).toBe('Generation failed');
+
+    useGameStore.getState().resume();
     expect(useGameStore.getState().view).toBe('game');
-    expect(useGameStore.getState().game?.tier).toBe('medium');
+    expect(useGameStore.getState().paused).toBe(false);
+    expect(useGameStore.getState().error).toBeNull();
+
+    useGameStore.getState().togglePause();
+    await useGameStore.getState().newPuzzle();
+    expect(useGameStore.getState().error).toBe('Generation failed');
+
+    useGameStore.getState().retry();
+    expect(useGameStore.getState().paused).toBe(false);
+    expect(useGameStore.getState().game?.retried).toBe(true);
+    expect(useGameStore.getState().error).toBeNull();
   });
 
   it('tapCell and altCell follow actionMode and set wrong lastEvent on bad cookie', async () => {

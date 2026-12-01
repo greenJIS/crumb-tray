@@ -49,6 +49,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' || event.key === 'Esc') {
+        if (event.repeat) return;
         event.preventDefault();
         onCloseRef.current();
         return;
