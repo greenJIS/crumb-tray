@@ -26,15 +26,24 @@ describe('initialFiles', () => {
     const contents: Record<string, string> = {
       'index-A.js': [
         'import { x as y } from "./vendor-B.js";',
+        'import{z}from"./chunk-D.js";',
+        'const load = () => import("./TrayScene-C.js");',
         'const deps = __vite__mapDeps(["assets/TrayScene-C.js","assets/vendor-B.js"]);',
-        'export { y, deps };',
+        'export { y, z, load, deps };',
       ].join('\n'),
       'vendor-B.js': 'export const x = 1;',
+      'chunk-D.js': 'import"./chunk-E.js";export const z = 2;',
+      'chunk-E.js': 'export const e = 3;',
       'TrayScene-C.js': 'export const scene = true;',
     };
 
     const files = initialFiles(html, (name) => contents[name] ?? '');
-    expect(files).toEqual(['index-A.js', 'vendor-B.js']);
+    expect(files).toEqual([
+      'index-A.js',
+      'vendor-B.js',
+      'chunk-D.js',
+      'chunk-E.js',
+    ]);
   });
 });
 
