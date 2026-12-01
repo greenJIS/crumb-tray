@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import type { CellState } from '../game/types.ts';
 import { REGION_BG } from './regionStyles.ts';
 
@@ -22,6 +22,8 @@ export interface CellProps {
   readonly buttonRef: (el: HTMLButtonElement | null) => void;
   readonly onFocus: () => void;
   readonly onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  readonly onPointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
+  readonly onPointerEnter?: (event: PointerEvent<HTMLButtonElement>) => void;
 }
 
 export function Cell({
@@ -37,6 +39,8 @@ export function Cell({
   buttonRef,
   onFocus,
   onKeyDown,
+  onPointerDown,
+  onPointerEnter,
 }: CellProps) {
   const bgClass = REGION_BG[region] ?? 'bg-cream';
   const borderTop = edges.top
@@ -73,21 +77,26 @@ export function Cell({
       data-drag={isDrag ? 'true' : undefined}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
+      onPointerEnter={onPointerEnter}
       className={`relative flex aspect-square items-center justify-center select-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cocoa ${bgClass} ${borderTop} ${borderRight} ${borderBottom} ${borderLeft} ${ringClass} ${dragClass}`}
     >
       {state === 'crumb' && (
-        <span aria-hidden="true" className="size-2 rounded-full bg-cocoa" />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none size-2 rounded-full bg-cocoa"
+        />
       )}
       {state === 'cookie' && (
         <span
           aria-hidden="true"
-          className="size-3/4 rounded-full bg-crust ring-2 ring-cocoa"
+          className="pointer-events-none size-3/4 rounded-full bg-crust ring-2 ring-cocoa"
         />
       )}
       {state === 'locked' && (
         <span
           aria-hidden="true"
-          className="relative flex size-4 items-center justify-center"
+          className="pointer-events-none relative flex size-4 items-center justify-center"
         >
           <span className="absolute h-0.5 w-3.5 rotate-45 rounded-full bg-cocoa" />
           <span className="absolute h-0.5 w-3.5 -rotate-45 rounded-full bg-cocoa" />
