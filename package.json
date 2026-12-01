@@ -12,6 +12,7 @@
     "test": "vitest",
     "test:full": "VITE_ENGINE_FULL=1 vitest run",
     "seedbank": "node scripts/build-seedbank.ts",
+    "solution": "node scripts/print-solution.ts",
     "format": "prettier --write .",
     "prepare": "husky"
   },
