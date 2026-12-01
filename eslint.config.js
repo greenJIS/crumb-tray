@@ -33,4 +33,72 @@ export default tseslint.config(
       'better-tailwindcss': { entryPoint: 'src/index.css' },
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/scene/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [{ group: ['three', 'three/*', '@react-three/*'] }],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/scene/TrayScene.tsx', 'src/scene/render/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [{ group: ['**/store/**'] }],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/scene/**/*.{ts,tsx}'],
+    ignores: [
+      'src/scene/TrayScene.tsx',
+      'src/scene/render/**',
+      'src/scene/model/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['three', 'three/*', '@react-three/*', '**/store/**'] },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/scene/model/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'three',
+                'three/*',
+                '@react-three/*',
+                'react',
+                'react-dom',
+                'zustand',
+                '**/store/**',
+              ],
+            },
+            {
+              group: ['**/game/**', '!**/game/types.ts'],
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
