@@ -1,9 +1,9 @@
 import { BANK_DOMAIN, levelSeed } from './prng.ts';
-import easySeeds from './seedbank/easy.json';
-import expertSeeds from './seedbank/expert.json';
-import hardSeeds from './seedbank/hard.json';
-import masterSeeds from './seedbank/master.json';
-import mediumSeeds from './seedbank/medium.json';
+import easySeeds from './seedbank/easy.json' with { type: 'json' };
+import expertSeeds from './seedbank/expert.json' with { type: 'json' };
+import hardSeeds from './seedbank/hard.json' with { type: 'json' };
+import masterSeeds from './seedbank/master.json' with { type: 'json' };
+import mediumSeeds from './seedbank/medium.json' with { type: 'json' };
 import type { TierId } from './types.ts';
 
 export { BANK_DOMAIN };
