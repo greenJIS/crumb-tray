@@ -1,22 +1,40 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TIER_IDS } from '../../engine/index.ts';
 import { DEFAULT_SETTINGS } from '../../game/settings.ts';
 import { emptyStats, recordWin } from '../../game/stats.ts';
-import { easyGame } from '../../game/testing.ts';
+import { easyGame, solutionCells, wrongCell } from '../../game/testing.ts';
+import { NO_HINT_TEXT, SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
 import { sizeRangeText, TIER_LABELS } from '../../lib/tierLabels.ts';
-import { NO_HINT_TEXT } from '../../lib/text.ts';
+import { isSceneBroken } from '../../lib/webgl.ts';
+import { SPRINKLE_INTRO_MS } from '../../scene/model/constants.ts';
 import { saveGame } from '../../storage/gameStorage.ts';
 import { resetGameStoreForTests, useGameStore } from '../../store/gameStore.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
 import { useStatsStore } from '../../store/statsStore.ts';
+import { setMatchMedia, setResizeWidth } from '../../test/setup.ts';
+import {
+  getTraySceneRenderCount,
+  mockWebgl,
+  resetTraySceneStub,
+  triggerFailure,
+  triggerFirstFrame,
+  triggerRestored,
+} from '../../test/traySceneStub.tsx';
 import { GameScreen } from './GameScreen.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
+
+vi.mock(
+  '../../scene/TrayScene.tsx',
+  () => import('../../test/traySceneStub.tsx'),
+);
 
 beforeEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
+  resetTraySceneStub();
+  mockWebgl();
   resetGameStoreForTests();
   useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS } });
   useStatsStore.setState({ stats: emptyStats() });
@@ -24,6 +42,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  window.history.pushState({}, '', '/');
 });
 
 describe('tierLabels', () => {
@@ -320,5 +339,359 @@ describe('GameScreen', () => {
     render(<GameScreen />);
     await user.click(screen.getByRole('button', { name: /home/i }));
     expect(useGameStore.getState().view).toBe('home');
+  });
+
+  it('switches board to overlay after triggerFirstFrame()', async () => {
+    const base = easyGame();
+    const cells = base.cells.slice();
+    cells[0] = 'crumb';
+    useGameStore.setState({
+      game: { ...base, cells },
+      view: 'game',
+      paused: false,
+    });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+
+    const grid = screen.getByRole('grid');
+    expect(grid.style.transform).toBe('');
+    expect(
+      grid.querySelectorAll('[role="gridcell"] span').length,
+    ).toBeGreaterThan(0);
+
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    expect(grid.style.transform).toContain('scaleY(');
+    expect(grid.querySelectorAll('[role="gridcell"] span')).toHaveLength(0);
+  });
+
+  it('returns board to full on resume until the next triggerFirstFrame()', async () => {
+    const user = userEvent.setup();
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+    expect(screen.getByRole('grid').style.transform).toContain('scaleY(');
+
+    await user.click(screen.getByRole('button', { name: /pause/i }));
+    expect(screen.queryByRole('grid')).toBeNull();
+
+    await user.keyboard('{Escape}');
+    const resumedGrid = screen.getByRole('grid');
+    expect(resumedGrid.style.transform).toBe('');
+
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    expect(resumedGrid.style.transform).toBe('');
+
+    act(() => {
+      triggerFirstFrame();
+    });
+    expect(resumedGrid.style.transform).toContain('scaleY(');
+  });
+
+  it('shows fallback on triggerFailure("lost") and restores overlay after triggerRestored() + triggerFirstFrame()', async () => {
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    const grid = screen.getByRole('grid');
+    expect(grid.style.transform).toContain('scaleY(');
+
+    act(() => {
+      triggerFailure('lost');
+    });
+
+    expect(grid.style.transform).toBe('');
+    expect(screen.getByText(SCENE_FALLBACK_TEXT)).toHaveAttribute(
+      'role',
+      'status',
+    );
+
+    act(() => {
+      triggerRestored();
+    });
+
+    expect(screen.queryByText(SCENE_FALLBACK_TEXT)).toBeNull();
+    expect(grid.style.transform).toBe('');
+
+    act(() => {
+      triggerFirstFrame();
+    });
+    expect(grid.style.transform).toContain('scaleY(');
+  });
+
+  it('marks scene broken on triggerFailure("error") and keeps fallback at remount without mounting stub', async () => {
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+
+    const { unmount } = render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+
+    act(() => {
+      triggerFailure('error');
+    });
+
+    expect(screen.getByText(SCENE_FALLBACK_TEXT)).toHaveAttribute(
+      'role',
+      'status',
+    );
+    expect(isSceneBroken()).toBe(true);
+
+    unmount();
+    resetTraySceneStub();
+
+    render(<GameScreen />);
+    expect(screen.getByText(SCENE_FALLBACK_TEXT)).toHaveAttribute(
+      'role',
+      'status',
+    );
+    act(() => {
+      setResizeWidth(328);
+    });
+    await act(async () => {});
+    expect(screen.queryByTestId('scene')).toBeNull();
+    expect(getTraySceneRenderCount()).toBe(0);
+  });
+
+  it('clears lost-context failure on pause and resume so next triggerFirstFrame() restores overlay', async () => {
+    const user = userEvent.setup();
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    act(() => {
+      triggerFailure('lost');
+    });
+    expect(screen.getByText(SCENE_FALLBACK_TEXT)).toHaveAttribute(
+      'role',
+      'status',
+    );
+
+    await user.click(screen.getByRole('button', { name: /pause/i }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByText(SCENE_FALLBACK_TEXT)).toBeNull();
+    const grid = screen.getByRole('grid');
+    expect(grid.style.transform).toBe('');
+
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    expect(grid.style.transform).toContain('scaleY(');
+    expect(screen.queryByText(SCENE_FALLBACK_TEXT)).toBeNull();
+  });
+
+  it('never mounts scene and shows full board without fallback when ?flat=1 is set', async () => {
+    window.history.pushState({}, '', '?flat=1');
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await act(async () => {});
+
+    expect(screen.queryByTestId('scene')).toBeNull();
+    expect(getTraySceneRenderCount()).toBe(0);
+    expect(screen.queryByText(SCENE_FALLBACK_TEXT)).toBeNull();
+    expect(screen.getByRole('grid').style.transform).toBe('');
+  });
+
+  it('does not re-render TrayScene on game timer ticks', async () => {
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    const beforeTicks = getTraySceneRenderCount();
+    act(() => {
+      useGameStore.getState().tick(1000);
+    });
+    act(() => {
+      useGameStore.getState().tick(1000);
+    });
+    act(() => {
+      useGameStore.getState().tick(1000);
+    });
+
+    expect(getTraySceneRenderCount()).toBe(beforeTicks);
+  });
+
+  it('delays WinModal by SPRINKLE_INTRO_MS when scene is ready and reducedMotion is false', async () => {
+    vi.useFakeTimers();
+    const game = easyGame();
+    useGameStore.setState({ game, view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('scene')).toBeInTheDocument();
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    const cells = screen.getAllByRole('gridcell');
+    for (const cellIdx of solutionCells(game.puzzle)) {
+      fireEvent.keyDown(cells[cellIdx], { key: 'Enter' });
+    }
+
+    expect(useGameStore.getState().game?.status).toBe('won');
+    expect(
+      screen.queryByRole('heading', { name: 'Puzzle Complete!' }),
+    ).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(SPRINKLE_INTRO_MS - 1);
+    });
+    expect(
+      screen.queryByRole('heading', { name: 'Puzzle Complete!' }),
+    ).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(
+      screen.getByRole('heading', { name: 'Puzzle Complete!' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows WinModal immediately when reducedMotion is true even with scene ready', async () => {
+    setMatchMedia(true);
+    const game = easyGame();
+    useGameStore.setState({ game, view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    const cells = screen.getAllByRole('gridcell');
+    for (const cellIdx of solutionCells(game.puzzle)) {
+      fireEvent.keyDown(cells[cellIdx], { key: 'Enter' });
+    }
+
+    expect(
+      screen.getByRole('heading', { name: 'Puzzle Complete!' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows WinModal immediately when ?flat=1 is active', () => {
+    window.history.pushState({}, '', '?flat=1');
+    const game = easyGame();
+    useGameStore.setState({ game, view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+
+    const cells = screen.getAllByRole('gridcell');
+    for (const cellIdx of solutionCells(game.puzzle)) {
+      fireEvent.keyDown(cells[cellIdx], { key: 'Enter' });
+    }
+
+    expect(
+      screen.getByRole('heading', { name: 'Puzzle Complete!' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows FailModal immediately on last life lost even with scene ready', async () => {
+    const game = { ...easyGame(), lives: 1 };
+    useGameStore.setState({ game, view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    const cells = screen.getAllByRole('gridcell');
+    fireEvent.keyDown(cells[wrongCell(game.puzzle, 0)], { key: 'Enter' });
+
+    expect(useGameStore.getState().game?.status).toBe('failed');
+    expect(
+      screen.getByRole('heading', { name: 'Out of Lives' }),
+    ).toBeInTheDocument();
+  });
+
+  it('cancels active Board drag on scene failure and does not paint on release', async () => {
+    const game = easyGame();
+    useGameStore.setState({ game, view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    const initialCells = useGameStore.getState().game?.cells.slice();
+    const cells = screen.getAllByRole('gridcell');
+
+    fireEvent.pointerDown(cells[0], { pointerId: 1, button: 0 });
+    fireEvent.pointerEnter(cells[1], { pointerId: 1 });
+
+    act(() => {
+      triggerFailure('lost');
+    });
+
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0 });
+
+    expect(useGameStore.getState().game?.cells).toEqual(initialCells);
   });
 });

@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { levelSeed } from '../../engine/prng.ts';
 import { useGameKeys } from '../../hooks/useGameKeys.ts';
+import { useReducedMotion } from '../../hooks/useReducedMotion.ts';
+import { SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
 import { TIER_LABELS } from '../../lib/tierLabels.ts';
+import {
+  isFlatForced,
+  isSceneBroken,
+  markSceneBroken,
+} from '../../lib/webgl.ts';
+import { SPRINKLE_INTRO_MS } from '../../scene/model/constants.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
 import { Board } from '../Board.tsx';
@@ -10,6 +19,7 @@ import { FailModal } from '../modals/FailModal.tsx';
 import { PauseModal } from '../modals/PauseModal.tsx';
 import { SettingsModal } from '../modals/SettingsModal.tsx';
 import { WinModal } from '../modals/WinModal.tsx';
+import { SceneLayer } from '../SceneLayer.tsx';
 import { Toast } from '../Toast.tsx';
 
 const NOTICE_DURATION_MS = 2000;
@@ -33,7 +43,50 @@ export function GameScreen() {
   const [dragCells, setDragCells] = useState<readonly number[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [flatForced] = useState(() => isFlatForced(window.location.search));
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneFailed, setSceneFailed] = useState(() => isSceneBroken());
+  const [prevPaused, setPrevPaused] = useState(paused);
+  const [winDelayDone, setWinDelayDone] = useState(false);
+  const reducedMotion = useReducedMotion();
   const noticeTimerRef = useRef<number | null>(null);
+
+  if (prevPaused !== paused) {
+    setPrevPaused(paused);
+    setSceneReady(false);
+    setSceneFailed(isSceneBroken());
+  }
+
+  const delayWin = game?.status === 'won' && sceneReady && !reducedMotion;
+  if (!delayWin && winDelayDone) {
+    setWinDelayDone(false);
+  }
+
+  useEffect(() => {
+    if (!delayWin) return;
+    const timer = window.setTimeout(() => {
+      setWinDelayDone(true);
+    }, SPRINKLE_INTRO_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [delayWin]);
+
+  const handleFirstFrame = useCallback(() => {
+    setSceneReady(true);
+  }, []);
+
+  const handleSceneFailure = useCallback((reason: 'lost' | 'error') => {
+    setSceneFailed(true);
+    setSceneReady(false);
+    if (reason === 'error') {
+      markSceneBroken();
+    }
+  }, []);
+
+  const handleSceneRestored = useCallback(() => {
+    setSceneFailed(false);
+  }, []);
 
   const clearNoticeTimer = useCallback(() => {
     if (noticeTimerRef.current !== null) {
@@ -60,6 +113,12 @@ export function GameScreen() {
   useGameKeys(keysEnabled, showNotice);
 
   if (game === null) return null;
+
+  const overlay = sceneReady && !paused && !sceneFailed;
+  const sceneKey = `${game.tier}:${game.level}`;
+  const seed = levelSeed(game.tier, game.level);
+  const showFallback = !flatForced && (sceneFailed || isSceneBroken());
+  const showWinModal = game.status === 'won' && (!delayWin || winDelayDone);
 
   const conflictSet = new Set<number>();
   if (
@@ -118,6 +177,15 @@ export function GameScreen() {
           />
         )}
 
+        {showFallback && (
+          <p
+            role="status"
+            className="rounded-xl border border-cocoa/20 bg-cocoa/5 px-3 py-2 text-center text-xs font-medium text-cocoa"
+          >
+            {SCENE_FALLBACK_TEXT}
+          </p>
+        )}
+
         {!paused && (
           <Board
             game={game}
@@ -127,6 +195,24 @@ export function GameScreen() {
             onCrumb={crumbAt}
             onCookie={cookieAt}
             placementMode={settings.placementMode}
+            visuals={overlay ? 'overlay' : 'full'}
+            canvas={
+              flatForced ? undefined : (
+                <SceneLayer
+                  cells={game.cells}
+                  regions={game.puzzle.regions}
+                  size={game.puzzle.size}
+                  status={game.status}
+                  reducedMotion={reducedMotion}
+                  sceneKey={sceneKey}
+                  seed={seed}
+                  hidden={sceneFailed}
+                  onFirstFrame={handleFirstFrame}
+                  onFailure={handleSceneFailure}
+                  onRestored={handleSceneRestored}
+                />
+              )
+            }
             onTap={tapCell}
             onAlt={altCell}
             onPaint={paintCells}
@@ -140,7 +226,7 @@ export function GameScreen() {
 
       {settingsOpen ? (
         <SettingsModal onClose={() => setSettingsOpen(false)} />
-      ) : game.status === 'won' ? (
+      ) : showWinModal ? (
         <WinModal />
       ) : game.status === 'failed' ? (
         <FailModal />
