@@ -201,6 +201,7 @@ export function GameScreen() {
             onCookie={cookieAt}
             placementMode={settings.placementMode}
             visuals={overlay ? 'overlay' : 'full'}
+            patterned={settings.colourblindPatterns}
             canvas={
               flatForced ? undefined : (
                 <SceneLayer

@@ -27,6 +27,7 @@ import {
   triggerRestored,
 } from '../../test/traySceneStub.tsx';
 import { TUTORIAL_STEPS } from '../../tutorial/steps.ts';
+import { REGION_PATTERN } from '../regionStyles.ts';
 import { GameScreen } from './GameScreen.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TutorialScreen } from './TutorialScreen.tsx';
@@ -849,6 +850,25 @@ describe('GameScreen', () => {
     expect(spanAfterSecondHint).not.toBeNull();
     expect(spanAfterSecondHint).not.toBe(spanAfterFirstHint);
   });
+
+  it('passes colourblindPatterns to Board and updates when setting toggles', () => {
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+    const { container } = render(<GameScreen />);
+
+    const emptyCell = container.querySelector('[data-state="empty"]');
+    expect(emptyCell).not.toBeNull();
+    if (emptyCell === null) return;
+
+    const region = Number(emptyCell.getAttribute('data-region'));
+    expect(emptyCell).toHaveClass(...REGION_PATTERN[region].split(' '));
+
+    act(() => {
+      useSettingsStore.setState({
+        settings: { ...DEFAULT_SETTINGS, colourblindPatterns: false },
+      });
+    });
+    expect(emptyCell.className).not.toMatch(/pattern-/);
+  });
 });
 
 describe('TutorialScreen', () => {
@@ -941,5 +961,23 @@ describe('TutorialScreen', () => {
     await user.keyboard('{Escape}');
     expect(onExit).toHaveBeenCalledTimes(1);
     expect(useTutorialStore.getState().seen).toBe(false);
+  });
+
+  it('shows region patterns in full mode by default and hides them when colourblindPatterns is false', () => {
+    const { container } = render(<TutorialScreen onExit={vi.fn()} />);
+
+    const emptyCell = container.querySelector('[data-state="empty"]');
+    expect(emptyCell).not.toBeNull();
+    if (emptyCell === null) return;
+
+    const region = Number(emptyCell.getAttribute('data-region'));
+    expect(emptyCell).toHaveClass(...REGION_PATTERN[region].split(' '));
+
+    act(() => {
+      useSettingsStore.setState({
+        settings: { ...DEFAULT_SETTINGS, colourblindPatterns: false },
+      });
+    });
+    expect(emptyCell.className).not.toMatch(/pattern-/);
   });
 });

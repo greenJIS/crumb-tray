@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react';
+import { useSettingsStore } from '../../store/settingsStore.ts';
 import { useTutorialStore } from '../../store/tutorialStore.ts';
 import { useTutorial } from '../../tutorial/useTutorial.ts';
 import { Board } from '../Board.tsx';
@@ -8,6 +9,9 @@ const NOOP = () => {};
 
 export function TutorialScreen({ onExit }: { onExit: () => void }) {
   const { step, game, message, send, done } = useTutorial();
+  const colourblindPatterns = useSettingsStore(
+    (s) => s.settings.colourblindPatterns,
+  );
   const markSeen = useTutorialStore((s) => s.markSeen);
 
   useEffect(() => {
@@ -72,6 +76,7 @@ export function TutorialScreen({ onExit }: { onExit: () => void }) {
           onNotice={NOOP}
           placementMode="both"
           visuals="full"
+          patterned={colourblindPatterns}
         />
 
         {done && (
