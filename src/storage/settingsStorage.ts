@@ -39,6 +39,10 @@ function parseSettings(data: unknown): Settings | null {
       typeof data.showTimer === 'boolean'
         ? data.showTimer
         : DEFAULT_SETTINGS.showTimer,
+    colourblindPatterns:
+      typeof data.colourblindPatterns === 'boolean'
+        ? data.colourblindPatterns
+        : DEFAULT_SETTINGS.colourblindPatterns,
   };
 }
 

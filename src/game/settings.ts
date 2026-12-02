@@ -6,6 +6,7 @@ export interface Settings {
   autoCrumbsRegion: boolean;
   showConflicts: boolean;
   showTimer: boolean;
+  colourblindPatterns: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -14,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoCrumbsRegion: false,
   showConflicts: true,
   showTimer: true,
+  colourblindPatterns: true,
 };
 
 export type ActionSettings = Pick<Settings, 'autoCrumbs' | 'autoCrumbsRegion'>;

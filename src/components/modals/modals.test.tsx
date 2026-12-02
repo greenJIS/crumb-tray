@@ -357,6 +357,7 @@ describe('SettingsModal', () => {
       autoCrumbsRegion: true,
       showConflicts: false,
       showTimer: false,
+      colourblindPatterns: true,
     });
     expect(loadSettings()).toEqual({
       placementMode: 'double',
@@ -364,6 +365,7 @@ describe('SettingsModal', () => {
       autoCrumbsRegion: true,
       showConflicts: false,
       showTimer: false,
+      colourblindPatterns: true,
     });
   });
 

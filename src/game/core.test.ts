@@ -151,6 +151,7 @@ describe('DEFAULT_SETTINGS', () => {
       autoCrumbsRegion: false,
       showConflicts: true,
       showTimer: true,
+      colourblindPatterns: true,
     });
   });
 });

@@ -66,6 +66,7 @@ describe('settingsStorage', () => {
       autoCrumbsRegion: true,
       showConflicts: false,
       showTimer: false,
+      colourblindPatterns: false,
     };
     saveSettings(custom);
     expect(loadSettings()).toEqual(custom);
@@ -104,7 +105,36 @@ describe('settingsStorage', () => {
       autoCrumbsRegion: DEFAULT_SETTINGS.autoCrumbsRegion,
       showConflicts: false,
       showTimer: DEFAULT_SETTINGS.showTimer,
+      colourblindPatterns: DEFAULT_SETTINGS.colourblindPatterns,
     });
+  });
+
+  it('defaults colourblindPatterns to true when missing or invalid and round-trips false', () => {
+    localStorage.setItem(
+      STORAGE_KEYS.settings,
+      JSON.stringify({
+        v: 1,
+        data: {
+          placementMode: 'both',
+          autoCrumbs: true,
+          autoCrumbsRegion: false,
+          showConflicts: true,
+          showTimer: true,
+        },
+      }),
+    );
+    expect(loadSettings().colourblindPatterns).toBe(true);
+
+    for (const bad of ['maybe', 3]) {
+      localStorage.setItem(
+        STORAGE_KEYS.settings,
+        JSON.stringify({ v: 1, data: { colourblindPatterns: bad } }),
+      );
+      expect(loadSettings().colourblindPatterns).toBe(true);
+    }
+
+    saveSettings({ ...DEFAULT_SETTINGS, colourblindPatterns: false });
+    expect(loadSettings().colourblindPatterns).toBe(false);
   });
 });
 
