@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { levelSeed } from '../../engine/prng.ts';
+import { useAnnouncement } from '../../hooks/useAnnouncement.ts';
 import { useGameKeys } from '../../hooks/useGameKeys.ts';
 import { useReducedMotion } from '../../hooks/useReducedMotion.ts';
 import { SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
@@ -111,6 +112,10 @@ export function GameScreen() {
 
   const keysEnabled = game?.status === 'playing' && !paused && !settingsOpen;
   useGameKeys(keysEnabled, showNotice);
+  const { text: announcementText, id: announcementId } = useAnnouncement(
+    game,
+    hint,
+  );
 
   if (game === null) return null;
 
@@ -223,6 +228,10 @@ export function GameScreen() {
       </div>
 
       <Toast message={notice} />
+
+      <div role="status" aria-live="polite" className="sr-only">
+        <span key={announcementId}>{announcementText}</span>
+      </div>
 
       {settingsOpen ? (
         <SettingsModal onClose={() => setSettingsOpen(false)} />

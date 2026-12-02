@@ -5,7 +5,7 @@ import { TIER_IDS } from '../../engine/index.ts';
 import { DEFAULT_SETTINGS } from '../../game/settings.ts';
 import { emptyStats, recordWin } from '../../game/stats.ts';
 import { easyGame, solutionCells, wrongCell } from '../../game/testing.ts';
-import { NO_HINT_TEXT, SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
+import { hintText, NO_HINT_TEXT, SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
 import { sizeRangeText, TIER_LABELS } from '../../lib/tierLabels.ts';
 import { isSceneBroken } from '../../lib/webgl.ts';
 import { SPRINKLE_INTRO_MS } from '../../scene/model/constants.ts';
@@ -265,6 +265,7 @@ describe('GameScreen', () => {
     vi.useFakeTimers();
     const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
     const game = easyGame();
+    const origRequestHint = useGameStore.getState().requestHint;
     useGameStore.setState({
       game,
       view: 'game',
@@ -272,45 +273,49 @@ describe('GameScreen', () => {
       requestHint: () => false,
     });
 
-    const { unmount } = render(<GameScreen />);
+    try {
+      const { unmount } = render(<GameScreen />);
 
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }));
-    });
-    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
-      NO_HINT_TEXT,
-    );
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }));
+      });
+      expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+        NO_HINT_TEXT,
+      );
 
-    act(() => {
-      vi.advanceTimersByTime(1500);
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }));
-    });
-    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
-      NO_HINT_TEXT,
-    );
+      act(() => {
+        vi.advanceTimersByTime(1500);
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }));
+      });
+      expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+        NO_HINT_TEXT,
+      );
 
-    act(() => {
-      vi.advanceTimersByTime(1999);
-    });
-    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
-      NO_HINT_TEXT,
-    );
+      act(() => {
+        vi.advanceTimersByTime(1999);
+      });
+      expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+        NO_HINT_TEXT,
+      );
 
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
-      '',
-    );
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+        '',
+      );
 
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }));
-    });
-    const callsBeforeUnmount = clearTimeoutSpy.mock.calls.length;
-    unmount();
-    expect(clearTimeoutSpy.mock.calls.length).toBeGreaterThan(
-      callsBeforeUnmount,
-    );
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }));
+      });
+      const callsBeforeUnmount = clearTimeoutSpy.mock.calls.length;
+      unmount();
+      expect(clearTimeoutSpy.mock.calls.length).toBeGreaterThan(
+        callsBeforeUnmount,
+      );
+    } finally {
+      useGameStore.setState({ requestHint: origRequestHint });
+    }
   });
 
   it('shows WinModal on won and FailModal on failed', () => {
@@ -693,5 +698,64 @@ describe('GameScreen', () => {
     fireEvent.pointerUp(window, { pointerId: 1, button: 0 });
 
     expect(useGameStore.getState().game?.cells).toEqual(initialCells);
+  });
+
+  it('announces cookie, crumb, wrong cookie, and repeated hints in a polite sr-only live region', () => {
+    const game = easyGame();
+    const sol = solutionCells(game.puzzle);
+    const bad = wrongCell(game.puzzle, 0);
+    const rowCol = (cell: number) =>
+      `row ${Math.floor(cell / game.puzzle.size) + 1}, column ${(cell % game.puzzle.size) + 1}`;
+
+    useGameStore.setState({ game, view: 'game', paused: false });
+    render(<GameScreen />);
+
+    const region = screen
+      .getAllByRole('status')
+      .find((el) => el.querySelector('span') !== null);
+    expect(region).toBeDefined();
+    if (region === undefined) return;
+
+    expect(region).toHaveAttribute('role', 'status');
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toHaveClass('sr-only');
+    expect(region).toHaveTextContent('');
+
+    act(() => {
+      useGameStore.getState().cookieAt(sol[0]);
+    });
+    expect(region).toHaveTextContent(`Cookie placed, ${rowCol(sol[0])}.`);
+
+    act(() => {
+      useGameStore.getState().crumbAt(sol[1]);
+    });
+    expect(region).toHaveTextContent(`Crumb added, ${rowCol(sol[1])}.`);
+
+    act(() => {
+      useGameStore.getState().cookieAt(bad);
+    });
+    expect(region).toHaveTextContent(
+      `Wrong cookie, ${rowCol(bad)}. 2 lives left.`,
+    );
+
+    const spanBeforeHint = region.querySelector('span');
+    act(() => {
+      expect(useGameStore.getState().requestHint()).toBe(true);
+    });
+    const currentHint = useGameStore.getState().hint;
+    expect(currentHint).not.toBeNull();
+    if (currentHint === null) return;
+    const expectedHint = `Hint: ${hintText(currentHint, game.puzzle.size)}`;
+    expect(region).toHaveTextContent(expectedHint);
+    const spanAfterFirstHint = region.querySelector('span');
+    expect(spanAfterFirstHint).not.toBe(spanBeforeHint);
+
+    act(() => {
+      expect(useGameStore.getState().requestHint()).toBe(true);
+    });
+    expect(region).toHaveTextContent(expectedHint);
+    const spanAfterSecondHint = region.querySelector('span');
+    expect(spanAfterSecondHint).not.toBeNull();
+    expect(spanAfterSecondHint).not.toBe(spanAfterFirstHint);
   });
 });

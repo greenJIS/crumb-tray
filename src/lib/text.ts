@@ -1,6 +1,6 @@
 import type { Puzzle, TechniqueName } from '../engine/index.ts';
 import type { Hint } from '../game/hints.ts';
-import type { CellState } from '../game/types.ts';
+import type { CellState, GameState } from '../game/types.ts';
 
 export const REGION_NAMES: readonly string[] = [
   'vanilla',
@@ -120,4 +120,98 @@ export function cellLabel(
   if (flags?.conflict) label += ', conflict';
   if (flags?.hint) label += ', hint';
   return label;
+}
+
+interface CellStateDiff {
+  delta: number;
+  firstAdded: number;
+  firstRemoved: number;
+}
+
+function diffCellState(
+  prev: readonly CellState[],
+  next: readonly CellState[],
+  target: CellState,
+): CellStateDiff {
+  let delta = 0;
+  let firstAdded = -1;
+  let firstRemoved = -1;
+  for (let i = 0; i < next.length; i++) {
+    const was = prev[i] === target;
+    const is = next[i] === target;
+    if (!was && is) {
+      delta += 1;
+      if (firstAdded === -1) firstAdded = i;
+    } else if (was && !is) {
+      delta -= 1;
+      if (firstRemoved === -1) firstRemoved = i;
+    }
+  }
+  return { delta, firstAdded, firstRemoved };
+}
+
+function formatMarkDelta(
+  diff: CellStateDiff,
+  size: number,
+  noun: string,
+  addVerb: string,
+  removeVerb: string,
+): string {
+  if (diff.delta > 0) {
+    if (diff.delta === 1 && diff.firstAdded !== -1) {
+      return `${noun} ${addVerb}, ${formatRowCol(diff.firstAdded, size)}.`;
+    }
+    return `${diff.delta} ${noun.toLowerCase()}s ${addVerb}.`;
+  }
+  const removed = -diff.delta;
+  if (removed === 1 && diff.firstRemoved !== -1) {
+    return `${noun} ${removeVerb}, ${formatRowCol(diff.firstRemoved, size)}.`;
+  }
+  return `${removed} ${noun.toLowerCase()}s ${removeVerb}.`;
+}
+
+/**
+ * Formats a screen-reader announcement for a gameplay state or hint change,
+ * returning null for ticks, resets, puzzle switches, and end-of-game states.
+ */
+export function announcement(
+  prev: GameState | null,
+  next: GameState,
+  prevHint: Hint | null,
+  hint: Hint | null,
+): string | null {
+  if (
+    prev === null ||
+    prev.puzzle !== next.puzzle ||
+    prev.status !== 'playing' ||
+    prev.retried !== next.retried ||
+    next.status !== 'playing'
+  ) {
+    return null;
+  }
+
+  const { size } = next.puzzle;
+
+  if (next.lives < prev.lives) {
+    const locked = diffCellState(prev.cells, next.cells, 'locked');
+    if (locked.firstAdded === -1) return null;
+    const unit = next.lives === 1 ? 'life' : 'lives';
+    return `Wrong cookie, ${formatRowCol(locked.firstAdded, size)}. ${next.lives} ${unit} left.`;
+  }
+
+  const cookies = diffCellState(prev.cells, next.cells, 'cookie');
+  if (cookies.delta !== 0) {
+    return formatMarkDelta(cookies, size, 'Cookie', 'placed', 'removed');
+  }
+
+  const crumbs = diffCellState(prev.cells, next.cells, 'crumb');
+  if (crumbs.delta !== 0) {
+    return formatMarkDelta(crumbs, size, 'Crumb', 'added', 'removed');
+  }
+
+  if (hint !== null && hint !== prevHint) {
+    return `Hint: ${hintText(hint, size)}`;
+  }
+
+  return null;
 }
