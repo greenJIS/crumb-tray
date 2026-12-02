@@ -25,6 +25,94 @@
   --color-region-15: #e8e0e4;
 }
 
+@utility pattern-thin {
+  --pw: 1px;
+  --pc: 4px;
+}
+
+@utility pattern-thick {
+  --pw: 2px;
+  --pc: 6px;
+}
+
+@utility pattern-h {
+  background-image: repeating-linear-gradient(
+    0deg,
+    var(--color-cocoa-deep) 0 var(--pw),
+    transparent var(--pw) 8px
+  );
+}
+
+@utility pattern-v {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-cocoa-deep) 0 var(--pw),
+    transparent var(--pw) 8px
+  );
+}
+
+@utility pattern-d1 {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--color-cocoa-deep) 0 var(--pw),
+    transparent var(--pw) 8px
+  );
+}
+
+@utility pattern-d2 {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-cocoa-deep) 0 var(--pw),
+    transparent var(--pw) 8px
+  );
+}
+
+@utility pattern-cross {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      var(--color-cocoa-deep) 0 var(--pw),
+      transparent var(--pw) 8px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      var(--color-cocoa-deep) 0 var(--pw),
+      transparent var(--pw) 8px
+    );
+}
+
+@utility pattern-check {
+  background-image: conic-gradient(
+    var(--color-cocoa-deep) 25%,
+    transparent 0 50%,
+    var(--color-cocoa-deep) 0 75%,
+    transparent 0
+  );
+  background-size: calc(var(--pc) * 2) calc(var(--pc) * 2);
+}
+
+@utility pattern-grid {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      var(--color-cocoa-deep) 0 var(--pw),
+      transparent var(--pw) 8px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--color-cocoa-deep) 0 var(--pw),
+      transparent var(--pw) 8px
+    );
+}
+
+@utility pattern-ring {
+  background-image: repeating-radial-gradient(
+    circle at center,
+    var(--color-cocoa-deep) 0 var(--pw),
+    transparent var(--pw) 8px
+  );
+}
+
 html,
 body,
 #root {

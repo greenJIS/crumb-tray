@@ -35,3 +35,22 @@ export const REGION_BG: readonly string[] = [
   'bg-region-14',
   'bg-region-15',
 ];
+
+export const REGION_PATTERN: readonly string[] = [
+  'pattern-h pattern-thin',
+  'pattern-h pattern-thick',
+  'pattern-v pattern-thin',
+  'pattern-d1 pattern-thin',
+  'pattern-v pattern-thick',
+  'pattern-d1 pattern-thick',
+  'pattern-d2 pattern-thin',
+  'pattern-d2 pattern-thick',
+  'pattern-cross pattern-thin',
+  'pattern-check pattern-thin',
+  'pattern-cross pattern-thick',
+  'pattern-grid pattern-thin',
+  'pattern-check pattern-thick',
+  'pattern-ring pattern-thin',
+  'pattern-grid pattern-thick',
+  'pattern-ring pattern-thick',
+];
