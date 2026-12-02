@@ -6,6 +6,8 @@ import { DEFAULT_SETTINGS } from '../../game/settings.ts';
 import { emptyStats, recordWin } from '../../game/stats.ts';
 import { easyGame, solutionCells, wrongCell } from '../../game/testing.ts';
 import { hintText, NO_HINT_TEXT, SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
+import { haptics } from '../../lib/haptics.ts';
+import { sound } from '../../lib/sound.ts';
 import { sizeRangeText, TIER_LABELS } from '../../lib/tierLabels.ts';
 import { isSceneBroken } from '../../lib/webgl.ts';
 import { SPRINKLE_INTRO_MS } from '../../scene/model/constants.ts';
@@ -942,6 +944,55 @@ describe('GameScreen', () => {
 
     expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
   });
+
+  it('plays sound and triggers haptics on GameScreen moves while respecting settings and ignoring ticks', () => {
+    const playSpy = vi.spyOn(sound, 'play').mockImplementation(() => {});
+    const hapticSpy = vi.spyOn(haptics, 'tap').mockImplementation(() => {});
+    const game = easyGame();
+    const sol = solutionCells(game.puzzle);
+
+    useGameStore.setState({ game, view: 'game', paused: false });
+    render(<GameScreen />);
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(hapticSpy).not.toHaveBeenCalled();
+
+    act(() => {
+      useGameStore.getState().cookieAt(sol[0]);
+    });
+    expect(playSpy).toHaveBeenLastCalledWith('cookie', {
+      sound: true,
+      volume: 60,
+    });
+    expect(hapticSpy).toHaveBeenLastCalledWith('cookie', true);
+
+    act(() => {
+      useGameStore.getState().tick(500);
+    });
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(hapticSpy).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      useSettingsStore.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          sound: false,
+          volume: 20,
+          vibration: false,
+        },
+      });
+    });
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(hapticSpy).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      useGameStore.getState().crumbAt(sol[1]);
+    });
+    expect(playSpy).toHaveBeenLastCalledWith('crumb', {
+      sound: false,
+      volume: 20,
+    });
+    expect(hapticSpy).toHaveBeenLastCalledWith('crumb', false);
+  });
 });
 
 describe('TutorialScreen', () => {
@@ -1053,5 +1104,48 @@ describe('TutorialScreen', () => {
     });
     expect(emptyCell.className).not.toMatch(/pattern-/);
     expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
+  });
+
+  it('plays sound and triggers haptics on TutorialScreen moves while respecting settings', async () => {
+    const user = userEvent.setup();
+    const playSpy = vi.spyOn(sound, 'play').mockImplementation(() => {});
+    const hapticSpy = vi.spyOn(haptics, 'tap').mockImplementation(() => {});
+
+    render(<TutorialScreen onExit={vi.fn()} />);
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(hapticSpy).not.toHaveBeenCalled();
+
+    const step1Cell = TUTORIAL_STEPS[0].allow?.cell ?? 8;
+    const cells = screen.getAllByRole('gridcell');
+    cells[step1Cell].focus();
+    await user.keyboard('{Enter}');
+
+    expect(playSpy).toHaveBeenLastCalledWith('cookie', {
+      sound: true,
+      volume: 60,
+    });
+    expect(hapticSpy).toHaveBeenLastCalledWith('cookie', true);
+
+    act(() => {
+      useSettingsStore.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          sound: true,
+          volume: 40,
+          vibration: false,
+        },
+      });
+    });
+
+    const step2Cell = TUTORIAL_STEPS[1].allow?.cell ?? 0;
+    const nextCells = screen.getAllByRole('gridcell');
+    nextCells[step2Cell].focus();
+    await user.keyboard(' ');
+
+    expect(playSpy).toHaveBeenLastCalledWith('crumb', {
+      sound: true,
+      volume: 40,
+    });
+    expect(hapticSpy).toHaveBeenLastCalledWith('crumb', false);
   });
 });

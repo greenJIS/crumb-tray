@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { levelSeed } from '../../engine/prng.ts';
 import { useAnnouncement } from '../../hooks/useAnnouncement.ts';
+import { useGameFeedback } from '../../hooks/useGameFeedback.ts';
 import { useGameKeys } from '../../hooks/useGameKeys.ts';
 import { useReducedMotion } from '../../hooks/useReducedMotion.ts';
 import { SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
@@ -124,6 +125,7 @@ export function GameScreen() {
 
   const keysEnabled = game?.status === 'playing' && !paused && !settingsOpen;
   useGameKeys(keysEnabled, showNotice);
+  useGameFeedback(game, hint, settings);
   const { text: announcementText, id: announcementId } = useAnnouncement(
     game,
     hint,
