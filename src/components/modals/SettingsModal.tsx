@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { TIER_IDS } from '../../engine/index.ts';
 import type { PlacementMode } from '../../game/settings.ts';
 import { formatTime, TIER_LABELS } from '../../lib/tierLabels.ts';
@@ -10,6 +10,14 @@ export interface SettingsModalProps {
   readonly onClose: () => void;
   readonly onReplayTutorial?: () => void;
 }
+
+type SettingsTab = 'play' | 'sound' | 'data';
+
+const SETTINGS_TABS: readonly { key: SettingsTab; label: string }[] = [
+  { key: 'play', label: 'Play' },
+  { key: 'sound', label: 'Sound' },
+  { key: 'data', label: 'Data' },
+];
 
 const PLACEMENT_OPTIONS: readonly { value: PlacementMode; label: string }[] = [
   { value: 'both', label: 'Both' },
@@ -35,6 +43,36 @@ const TOGGLE_ITEMS: readonly ToggleItem[] = [
   { key: 'colourblindPatterns', label: 'Colourblind patterns' },
 ];
 
+function SwitchRow({
+  label,
+  checked,
+  onToggle,
+}: {
+  readonly label: string;
+  readonly checked: boolean;
+  readonly onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={onToggle}
+      className="flex min-h-11 min-w-11 items-center justify-between rounded-xl border border-cocoa/20 px-3 py-2 text-left text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <span>{label}</span>
+      <span
+        aria-hidden="true"
+        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+          checked ? 'bg-cocoa text-cream' : 'bg-cocoa/15 text-cocoa'
+        }`}
+      >
+        {checked ? 'On' : 'Off'}
+      </span>
+    </button>
+  );
+}
+
 export function SettingsModal({
   onClose,
   onReplayTutorial,
@@ -43,8 +81,9 @@ export function SettingsModal({
   const update = useSettingsStore((s) => s.update);
   const stats = useStatsStore((s) => s.stats);
   const resetStats = useStatsStore((s) => s.reset);
+  const volumeId = useId();
 
-  const [tab, setTab] = useState<'play' | 'data'>('play');
+  const [tab, setTab] = useState<SettingsTab>('play');
   const [confirmReset, setConfirmReset] = useState(false);
 
   const handleReset = () => {
@@ -62,37 +101,27 @@ export function SettingsModal({
         <div
           role="tablist"
           aria-label="Settings tabs"
-          className="grid grid-cols-2 gap-2 rounded-lg bg-cocoa/10 p-1"
+          className="grid grid-cols-3 gap-2 rounded-lg bg-cocoa/10 p-1"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'play'}
-            onClick={() => {
-              setTab('play');
-              setConfirmReset(false);
-            }}
-            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-              tab === 'play'
-                ? 'bg-cocoa text-cream shadow-xs'
-                : 'text-cocoa hover:bg-cocoa/10'
-            }`}
-          >
-            Play
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'data'}
-            onClick={() => setTab('data')}
-            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-              tab === 'data'
-                ? 'bg-cocoa text-cream shadow-xs'
-                : 'text-cocoa hover:bg-cocoa/10'
-            }`}
-          >
-            Data
-          </button>
+          {SETTINGS_TABS.map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === entry.key}
+              onClick={() => {
+                setTab(entry.key);
+                if (entry.key !== 'data') setConfirmReset(false);
+              }}
+              className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                tab === entry.key
+                  ? 'bg-cocoa text-cream shadow-xs'
+                  : 'text-cocoa hover:bg-cocoa/10'
+              }`}
+            >
+              {entry.label}
+            </button>
+          ))}
         </div>
 
         {tab === 'play' ? (
@@ -133,31 +162,14 @@ export function SettingsModal({
             </div>
 
             <div className="flex flex-col gap-2">
-              {TOGGLE_ITEMS.map((item) => {
-                const enabled = settings[item.key];
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="switch"
-                    aria-checked={enabled}
-                    onClick={() => update({ [item.key]: !enabled })}
-                    className="flex min-h-11 min-w-11 items-center justify-between rounded-xl border border-cocoa/20 px-3 py-2 text-left text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  >
-                    <span>{item.label}</span>
-                    <span
-                      aria-hidden="true"
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                        enabled
-                          ? 'bg-cocoa text-cream'
-                          : 'bg-cocoa/15 text-cocoa'
-                      }`}
-                    >
-                      {enabled ? 'On' : 'Off'}
-                    </span>
-                  </button>
-                );
-              })}
+              {TOGGLE_ITEMS.map((item) => (
+                <SwitchRow
+                  key={item.key}
+                  label={item.label}
+                  checked={settings[item.key]}
+                  onToggle={() => update({ [item.key]: !settings[item.key] })}
+                />
+              ))}
             </div>
             {onReplayTutorial !== undefined && (
               <button
@@ -168,6 +180,42 @@ export function SettingsModal({
                 Replay tutorial
               </button>
             )}
+          </div>
+        ) : tab === 'sound' ? (
+          <div
+            role="tabpanel"
+            aria-label="Sound"
+            className="flex flex-col gap-3"
+          >
+            <SwitchRow
+              label="Sound"
+              checked={settings.sound}
+              onToggle={() => update({ sound: !settings.sound })}
+            />
+            <div className="flex min-h-11 flex-col gap-2 rounded-xl border border-cocoa/20 px-3 py-2.5">
+              <div className="flex items-center justify-between text-sm font-medium text-cocoa">
+                <label htmlFor={volumeId}>Volume</label>
+                <span className="text-xs font-bold tabular-nums">
+                  {settings.volume}%
+                </span>
+              </div>
+              <input
+                id={volumeId}
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={settings.volume}
+                aria-valuetext={`${settings.volume}%`}
+                onChange={(e) => update({ volume: Number(e.target.value) })}
+                className="min-h-11 w-full cursor-pointer accent-cocoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              />
+            </div>
+            <SwitchRow
+              label="Vibration"
+              checked={settings.vibration}
+              onToggle={() => update({ vibration: !settings.vibration })}
+            />
           </div>
         ) : (
           <div

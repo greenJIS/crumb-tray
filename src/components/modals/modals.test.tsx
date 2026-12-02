@@ -358,6 +358,9 @@ describe('SettingsModal', () => {
       showConflicts: false,
       showTimer: false,
       colourblindPatterns: true,
+      sound: true,
+      volume: 60,
+      vibration: true,
     });
     expect(loadSettings()).toEqual({
       placementMode: 'double',
@@ -366,6 +369,9 @@ describe('SettingsModal', () => {
       showConflicts: false,
       showTimer: false,
       colourblindPatterns: true,
+      sound: true,
+      volume: 60,
+      vibration: true,
     });
   });
 
@@ -429,5 +435,51 @@ describe('SettingsModal', () => {
       false,
     );
     expect(loadSettings().colourblindPatterns).toBe(false);
+  });
+
+  it('updates Sound, Volume, and Vibration on Sound tab and hides Replay tutorial there', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal onClose={vi.fn()} onReplayTutorial={vi.fn()} />);
+
+    const soundTab = screen.getByRole('tab', { name: /sound/i });
+    await user.click(soundTab);
+
+    expect(
+      screen.queryByRole('button', { name: /replay tutorial/i }),
+    ).toBeNull();
+
+    const soundToggle = screen.getByRole('switch', { name: /^sound$/i });
+    const volumeSlider = screen.getByRole('slider', { name: /volume/i });
+    const vibrationToggle = screen.getByRole('switch', { name: /vibration/i });
+
+    expect(soundToggle).toHaveAttribute('aria-checked', 'true');
+    expect(volumeSlider).toHaveValue('60');
+    expect(volumeSlider).toHaveAttribute('min', '0');
+    expect(volumeSlider).toHaveAttribute('max', '100');
+    expect(volumeSlider).toHaveAttribute('step', '5');
+    expect(volumeSlider).toHaveAttribute('aria-valuetext', '60%');
+    expect(volumeSlider).toHaveClass('min-h-11');
+    expect(screen.getByText('60%')).toBeInTheDocument();
+    expect(vibrationToggle).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(soundToggle);
+    fireEvent.change(volumeSlider, { target: { value: '25' } });
+    await user.click(vibrationToggle);
+
+    expect(soundToggle).toHaveAttribute('aria-checked', 'false');
+    expect(volumeSlider).toHaveValue('25');
+    expect(volumeSlider).toHaveAttribute('aria-valuetext', '25%');
+    expect(screen.getByText('25%')).toBeInTheDocument();
+    expect(vibrationToggle).toHaveAttribute('aria-checked', 'false');
+    expect(useSettingsStore.getState().settings).toMatchObject({
+      sound: false,
+      volume: 25,
+      vibration: false,
+    });
+    expect(loadSettings()).toMatchObject({
+      sound: false,
+      volume: 25,
+      vibration: false,
+    });
   });
 });
