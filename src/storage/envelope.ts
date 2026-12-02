@@ -2,6 +2,7 @@ export const STORAGE_KEYS = {
   settings: 'crumbtray:settings:v1',
   stats: 'crumbtray:stats:v1',
   game: 'crumbtray:game:v1',
+  tutorial: 'crumbtray:tutorial:v1',
 };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

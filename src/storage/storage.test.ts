@@ -13,6 +13,7 @@ import {
 import { clearGame, loadGame, saveGame } from './gameStorage.ts';
 import { loadSettings, saveSettings } from './settingsStorage.ts';
 import { loadStats, saveStats } from './statsStorage.ts';
+import { loadTutorialSeen, saveTutorialSeen } from './tutorialStorage.ts';
 
 beforeEach(() => {
   localStorage.clear();
@@ -25,6 +26,7 @@ describe('STORAGE_KEYS', () => {
       settings: 'crumbtray:settings:v1',
       stats: 'crumbtray:stats:v1',
       game: 'crumbtray:game:v1',
+      tutorial: 'crumbtray:tutorial:v1',
     });
   });
 });
@@ -295,5 +297,34 @@ describe('gameStorage', () => {
     expect(() => saveGame(easyGame())).not.toThrow();
     expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow();
     expect(() => saveStats(emptyStats())).not.toThrow();
+  });
+});
+
+describe('tutorialStorage', () => {
+  it('returns false when key is missing and true after saveTutorialSeen(true)', () => {
+    expect(loadTutorialSeen()).toBe(false);
+
+    saveTutorialSeen(true);
+    expect(loadTutorialSeen()).toBe(true);
+
+    saveTutorialSeen(false);
+    expect(loadTutorialSeen()).toBe(false);
+  });
+
+  it('returns false for corrupt JSON, wrong version, or non-boolean seen', () => {
+    localStorage.setItem(STORAGE_KEYS.tutorial, '{not-json');
+    expect(loadTutorialSeen()).toBe(false);
+
+    localStorage.setItem(
+      STORAGE_KEYS.tutorial,
+      JSON.stringify({ v: 2, data: { seen: true } }),
+    );
+    expect(loadTutorialSeen()).toBe(false);
+
+    localStorage.setItem(
+      STORAGE_KEYS.tutorial,
+      JSON.stringify({ v: 1, data: { seen: 'yes' } }),
+    );
+    expect(loadTutorialSeen()).toBe(false);
   });
 });
