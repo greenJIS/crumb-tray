@@ -59,7 +59,7 @@ export function Cell({
     ? 'border-l-2 border-l-cocoa'
     : 'border-l border-l-cocoa/25';
   const ringClass = isConflict
-    ? 'ring-3 ring-inset ring-red-600'
+    ? 'ring-3 ring-inset ring-conflict'
     : isHint
       ? 'ring-4 ring-inset ring-cocoa'
       : '';

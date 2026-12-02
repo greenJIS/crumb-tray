@@ -50,7 +50,7 @@ export function PauseModal() {
           type="button"
           disabled={loading}
           onClick={resume}
-          className="min-h-11 min-w-11 rounded-xl bg-crust px-4 text-sm font-bold text-cocoa transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-11 min-w-11 rounded-xl bg-crust px-4 text-sm font-bold text-cocoa-deep transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa disabled:cursor-not-allowed disabled:opacity-60"
         >
           Resume
         </button>

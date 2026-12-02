@@ -42,7 +42,7 @@ describe('Cell', () => {
     expect(cell.querySelector('span')).toBeNull();
     expect(cell.className).not.toMatch(/bg-region-/);
     expect(cell.className).not.toContain('bg-cream');
-    expect(cell).toHaveClass('ring-red-600');
+    expect(cell).toHaveClass('ring-conflict');
     expect(cell).toHaveClass('border-t-2', 'border-t-cocoa', 'border-l-2');
   });
 

@@ -30,7 +30,7 @@ export function HintBar({
           type="button"
           disabled={!canApply}
           onClick={onApply}
-          className="min-h-11 min-w-11 rounded-lg bg-crust px-3 text-sm font-semibold text-cocoa transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 min-w-11 rounded-lg bg-crust px-3 text-sm font-semibold text-cocoa-deep transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa disabled:cursor-not-allowed disabled:opacity-50"
         >
           Apply
         </button>
