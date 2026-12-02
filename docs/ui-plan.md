@@ -108,8 +108,21 @@ crumbs, the touching rule, place the rest, use a hint. Skippable at any time.
 | `H` | Hint |
 | `Esc` | Pause |
 
-A visible focus ring is drawn on the flat grid (`Cell`) and the focused cell is announced to screen readers as "row 3,
-column 5, region mint, empty".
+A visible focus ring (`outline-focus`) is drawn on the flat grid (`Cell`) and the focused cell label gives screen
+readers `"row 3, column 5, region mint, empty"` (appending `, conflict` and `, hint` when active).
+
+### Live announcements
+
+`GameScreen` renders a visually hidden `role="status"` `aria-live="polite"` region that announces action results:
+
+- **Wrong cookie:** `"Wrong cookie, row R, column C. N lives left."` (`"1 life left."` when 1 remains).
+- **Cookies:** `"Cookie placed, row R, column C."`, `"Cookie removed, row R, column C."`, or `"D cookies placed."` /
+  `"D cookies removed."` (cookie placements with auto-crumbs announce the cookie only).
+- **Crumbs:** `"Crumb added, row R, column C."`, `"Crumb removed, row R, column C."`, or `"D crumbs added."` /
+  `"D crumbs removed."` (a drag-paint or undo announces once).
+- **Hint:** `"Hint: <hint text>"`, matching `HintBar`.
+- **Silent transitions:** new game, resume, retry, timer ticks, win/fail (modals use `role="alert"`), and toast notices
+  (announced by `Toast`).
 
 ## 4. Responsive and quality rules
 
@@ -139,3 +152,8 @@ is original. Strings live in one `src/lib/text.ts` file so translation can be ad
 7. Disable WebGL in the browser. The fallback message and 2D board work.
 8. Check text contrast and focus rings with the browser accessibility tools.
 9. Run on a mid-range phone. The board holds 60 fps in High or auto-drops to Low.
+10. Screen reader hears cookie placed/removed, crumb added/removed, wrong cookie, and hint from the live region (note
+    screen reader name and version).
+11. Verify `display: contents` rows (`role="row"`) read as rows in Safari with VoiceOver; file a follow-up if not.
+12. Overlay marks (cookies, crumbs, locked crumbs) are visible against every region colour.
+13. Play and navigate at 200% browser zoom without overlap or clipped controls.

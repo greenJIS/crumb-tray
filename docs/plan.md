@@ -76,7 +76,9 @@ Open questions and assumptions are listed in `srs.md` section 2.
   (the canvas has `pointer-events: none`), a mode toggle, settings.
 - **Looks too close to the original.** Impact: IP. Response: own art, names, palette and sounds, with a checklist in
   `ASSETS.md`.
-- **Colour regions hard to tell apart.** Impact: accessibility. Response: patterns (FR-43) and contrast tests.
+- **Colour regions hard to tell apart.** Impact: accessibility. Response: measured contrast tests (`contrast.test.ts`);
+  region patterns (FR-43) are deferred to a later slice, so overlay mode relies on colour plus the region name in cell
+  labels.
 
 ## 6. Delivery phases
 
@@ -84,7 +86,8 @@ Open questions and assumptions are listed in `srs.md` section 2.
 2. **Engine.** Types, rules, solver, human techniques, generator, worker, tests. No UI.
 3. **Flat playable.** State, storage, a 2D debug board, settings, undo, hints, lives. Full rules playable.
 4. **3D scene.** Output-only tray, dough, cookies, crumbs, sprinkles, orthographic camera, diff-based animation.
-5. **Polish.** Tutorial, sound, themes, win and fail flows, accessibility pass, performance pass.
+5. **Polish.** Win and fail flows; **5a** accessibility pass (complete: live region, measured contrast, focus colour,
+   cell-label cues, canvas `aria-hidden`); **5b** tutorial; sound, themes, performance pass.
 6. **Release.** Static build, base path for hosting, README, `ASSETS.md`.
 
 ### Phase 4 bundle baseline and deferrals
@@ -95,7 +98,10 @@ Open questions and assumptions are listed in `srs.md` section 2.
 - **Deferred from Phase 4 (per SRS section 15 item 1):**
   - **N-4:** phone frame-rate measurement (60 fps) and graphics quality setting.
   - **FR-36:** persisted reduce-motion and graphics quality settings (OS `prefers-reduced-motion` is honoured).
-  - **FR-43:** colourblind region patterns/symbols.
+  - **FR-43:** colourblind region patterns/symbols and colourblind setting; overlay mode identifies regions by colour
+    plus the region name in cell labels, leaving a colour-only gap against N-8 for sighted colour-blind players.
+  - **Rules & in-game tutorial entry:** the Rules sheet, the "How to play" card, the HUD Rules button, and an
+    in-game tutorial entry (FR-34 is scoped to the Home offer, skip, and Replay from Home Settings).
   - **FR-12:** 44 px vertical hit height under the 25-degree tilt squash; on a 360 px phone the squashed `overlay`
     grid gives about 40 px at 6x6, 36 px at 7x7, 32 px at 8x8, and 29 px at 16x16 until pan and zoom are added.
 

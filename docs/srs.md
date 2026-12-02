@@ -139,6 +139,7 @@ analytics that leave the device, daily puzzles and streaks (v1).
 - **FR-42.** The camera is fixed and tilted. There is no free orbit in v1, so the player never loses the board.
 - **FR-43.** Each region has a distinct colour and a distinct pattern or symbol. Patterns are shown when the
   colourblind setting is on and always when the colour difference is below the contrast threshold in `ui-plan.md`.
+  Patterns and the colourblind setting are deferred to a later slice.
 - **FR-44.** The cookie is original art: a round chocolate-chip cookie with a face. No cat, dog or other asset from the
   original game.
 - **FR-45.** Sound is synthesized with the Web Audio API (no audio files). Events: place cookie, set crumb, wrong
@@ -159,8 +160,9 @@ analytics that leave the device, daily puzzles and streaks (v1).
 - **N-7.** If WebGL is not available, the game shows a clear message and a flat 2D board that uses the same rules and
   state. This is a safety net, not a design target.
 - **N-8.** Accessibility: full keyboard play, visible focus, text contrast at least 4.5:1, `prefers-reduced-motion`
-  honoured, no information by colour alone (FR-43), screen-reader labels on every control and a live region that
-  announces row and column on cell focus.
+  honoured, no information by colour alone (FR-43), screen-reader labels on every control, cell labels give row,
+  column, region and state, and a live region announces action results. Accessibility work targets WCAG 2.2 Level AA
+  (non-binding).
 - **N-9.** Code: TypeScript `strict`, no `any`. Game rules and the solver are pure TypeScript without DOM or three.js
   imports and have unit tests. Tailwind v4 only for the UI.
 - **N-10.** Original work only: name, art, sounds, level generator and text. Third-party assets must be open licence,
