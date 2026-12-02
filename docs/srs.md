@@ -115,9 +115,21 @@ analytics that leave the device, daily puzzles and streaks (v1).
 - **FR-33b.** The generator uses only our own seeded PRNG, never `Math.random`. A pre-vetted seed bank per tier is
   built offline by a script: every seed in it is checked to give a valid, unique, correctly graded puzzle. The game
   draws from the bank first. When the bank runs out it falls back to live generation under FR-31.
-- **FR-34.** First launch offers a short guided tray (4x4) that teaches: place a cookie, the row and column rule,
-  crumbs, the touching rule, and a hint. It can be skipped and replayed from Settings.
-- **FR-35.** The tutorial puzzle has a fixed layout and does not use or change lives, hints or stats.
+- **FR-34.** First launch offers a short guided tray (4x4) following the step table below (step 7 covers hints in text
+  only). It can be skipped and replayed from the Settings modal opened from Home.
+
+  | Step | Allowed input | Bubble text | Why it is legal |
+  | --- | --- | --- | --- |
+  | 1 | cookie at 8 | Region C is one cell. Double-tap or hold it to place a cookie. | Single-cell region. |
+  | 2 | crumb at 12 | One cookie per column. Tap the cell below it to crumb it. | Same column as 8. |
+  | 3 | crumb at 13 | Cookies never touch, even diagonally. Tap this neighbour. | Diagonal to 8. |
+  | 4 | cookie at 14 | Region D has one spot left. Place a cookie. | 9 shares row 2 with 8. 12, 13 are crumbs. |
+  | 5 | cookie at 7 | Row 1: cell 5 touches cookie 8, cell 6 shares a column with 14. | 5 is diagonal to 8. |
+  | 6 | cookie at 1 | One cell left in row 0. Place the last cookie. | Last row and column. |
+  | 7 | none | Solved. In a real game the Hint button shows the next move. Tap Done. | Text only. |
+
+- **FR-35.** The tutorial puzzle has a fixed layout and does not use or change lives, hints or stats, and does not
+  write the saved game or stats records.
 
 ## 12. Settings, persistence, stats
 
@@ -129,7 +141,7 @@ analytics that leave the device, daily puzzles and streaks (v1).
 - **FR-38.** Stats kept per tier: puzzles solved, best time, current streak of puzzles without losing a life.
   Stats reset needs a second tap to confirm.
 - **FR-39.** All data lives in `localStorage` under versioned keys (`crumbtray:settings:v1`, `crumbtray:stats:v1`,
-  `crumbtray:game:v1`). A corrupt or newer-version record is ignored, not crashed on.
+  `crumbtray:game:v1`, `crumbtray:tutorial:v1`). A corrupt or newer-version record is ignored, not crashed on.
 - **FR-40.** The timer runs only while the game is visible and not paused. A setting hides it. The clock still runs.
 
 ## 13. Presentation requirements

@@ -8,8 +8,9 @@ A web remake of the "Petdoku" logic puzzle (entry 154 in `../offline-games-index
 cookie in place of the cat and a cozy 3D look. Static web app, no backend, no accounts.
 
 **Status:** design documents (`docs/plan.md`, `docs/srs.md`, `docs/ui-plan.md`), pure-TS engine (`src/engine/`), the
-2D flat playable game (`src/game/`, `src/storage/`, `src/store/`, `src/components/`, `src/hooks/`, `src/lib/`), and
-the 3D scene (`src/scene/`) are complete. Sound and tutorial are deferred to later phases.
+2D flat playable game (`src/game/`, `src/storage/`, `src/store/`, `src/components/`, `src/hooks/`, `src/lib/`), the
+3D scene (`src/scene/`), the Slice 5a accessibility pass, and the Slice 5b tutorial (`src/tutorial/`) are complete.
+Sound, themes, and colourblind patterns remain deferred to later phases.
 
 ## Process: AI-DLC
 
@@ -74,15 +75,19 @@ Pure-TypeScript puzzle rules, human-technique solver/grader, deterministic gener
     (`actions.ts`), hints (`hints.ts`), stats (`stats.ts`), gesture state machine (`gestures.ts`), test helpers
     (`testing.ts`)
   - `src/storage/` — versioned `localStorage` envelopes (`envelope.ts`, `settingsStorage.ts`, `statsStorage.ts`,
-    `gameStorage.ts`) using keys `crumbtray:settings:v1`, `crumbtray:stats:v1`, `crumbtray:game:v1`
-  - `src/store/` — Zustand stores (`settingsStore.ts`, `statsStore.ts`, `gameStore.ts`) and injectable worker client
-    (`engineClient.ts`)
+    `gameStorage.ts`, `tutorialStorage.ts`) using keys `crumbtray:settings:v1`, `crumbtray:stats:v1`,
+    `crumbtray:game:v1`, and `STORAGE_KEYS.tutorial` (`crumbtray:tutorial:v1`)
+  - `src/store/` — Zustand stores (`settingsStore.ts`, `statsStore.ts`, `gameStore.ts`, `tutorialStore.ts`) and
+    injectable worker client (`engineClient.ts`)
   - `src/components/` — 2D flat board (`Board.tsx`, `Cell.tsx`, `regionStyles.ts`), 3D scene wrapper (`SceneLayer.tsx`,
     `SceneErrorBoundary.tsx`), HUD (`Hud.tsx`, `Hearts.tsx`, `Timer.tsx`, `ActionToggle.tsx`, `HintBar.tsx`,
-    `Toast.tsx`), modal frame (`Modal.tsx`), screens (`screens/HomeScreen.tsx`, `screens/GameScreen.tsx`), modals
-    (`modals/WinModal.tsx`, `modals/FailModal.tsx`, `modals/PauseModal.tsx`, `modals/SettingsModal.tsx`)
-  - `src/hooks/` — `useGameTimer.ts`, `useGameKeys.ts`, `useAutosave.ts`, `useReducedMotion.ts`
+    `Toast.tsx`), modal frame (`Modal.tsx`), screens (`screens/HomeScreen.tsx`, `screens/GameScreen.tsx`,
+    `screens/TutorialScreen.tsx`), modals (`modals/WinModal.tsx`, `modals/FailModal.tsx`, `modals/PauseModal.tsx`,
+    `modals/SettingsModal.tsx`)
+  - `src/hooks/` — `useAnnouncement.ts`, `useGameTimer.ts`, `useGameKeys.ts`, `useAutosave.ts`, `useReducedMotion.ts`
   - `src/lib/` — `text.ts`, `tierLabels.ts`, `webgl.ts`
+  - `src/tutorial/` — scripted 4x4 tutorial puzzle (`puzzle.ts`), 7-step rules (`steps.ts`), and local state hook
+    (`useTutorial.ts`)
 
 ### 3D scene (`src/scene/`)
 
@@ -101,16 +106,32 @@ flat `Board`. The flat `Board` keeps all pointer, drag, keyboard, and ARIA input
   - `src/scene/render/` — R3F render components (`useSceneFrames.ts`, `Tray.tsx`, `Dough.tsx`, `Cookie.tsx`,
     `Crumbs.tsx`, `Sprinkles.tsx`)
 
-### Coverage and deferrals (3D scene phase)
+### Tutorial (`src/tutorial/`)
+
+Scripted 4x4 guided tray rendered via `Board` in `full` mode (`TutorialScreen.tsx`), entered from the Home offer
+card or Home Settings `"Replay tutorial"`.
+
+- **Rules:** tutorial code (`src/tutorial/`) never imports `src/store/`, `src/storage/`, `three`, or
+  `@react-three/*`, and never accesses `localStorage`, `sessionStorage`, or `indexedDB` (enforced in
+  `eslint.config.js`). Tutorial code never imports the game or stats stores and never writes `crumbtray:game:v1` or
+  `crumbtray:stats:v1`; only `TutorialScreen` outside `src/tutorial/` calls `useTutorialStore().markSeen()` to write
+  `STORAGE_KEYS.tutorial` (`crumbtray:tutorial:v1`).
+- **Directory map:**
+  - `puzzle.ts` — fixed 4x4 `TUTORIAL_PUZZLE` (unique solution asserted in `puzzle.test.ts`)
+  - `steps.ts` — `TUTORIAL_STEPS` (steps 1–7) and `checkInput`
+  - `useTutorial.ts` — local `useState`-backed tutorial state machine (`useTutorial`)
+
+### Coverage and deferrals (through Slice 5b)
 
 - **Covered:** FR-5 to FR-11, FR-12 (44 px width where tray fits; vertical hit height reduced by 25-degree tilt squash,
   at least 32 px up to 8x8 on 360 px phones), FR-13/FR-15 (3D wrong-cookie wobble/crack animation; conflicts shown only
-  after wrong cookie), FR-14, FR-16 to FR-27, FR-32, FR-33 to FR-33b, FR-36 (flat subset: placement mode, auto-crumbs,
-  auto-crumbs region, show conflicts, show timer), FR-37 to FR-42, N-5 (98.87 kB initial JS under 450 kB limit;
-  245.29 kB lazy scene chunk), N-7 (WebGL fallback), N-8 (partial: labels, focus rings, 44 px buttons,
-  `prefers-reduced-motion`; no focus live region, contrast not checked beyond region hex tokens).
+  after wrong cookie), FR-14, FR-16 to FR-27, FR-32, FR-33 to FR-33b, FR-34, FR-35, FR-36 (flat subset: placement
+  mode, auto-crumbs, auto-crumbs region, show conflicts, show timer), FR-37 to FR-42, N-5 (100.82 kB initial JS under
+  450 kB limit; 245.29 kB lazy scene chunk), N-7 (WebGL fallback), N-8 (action-result live region, measured contrast in
+  `src/test/contrast.test.ts`, distinct `outline-focus`, cell-label conflict/hint cues, canvas `aria-hidden`, 44 px
+  buttons, `prefers-reduced-motion`; FR-43 patterns still deferred).
 - **Deferred to later phases:**
-  - Tutorial (FR-34, FR-35), tutorial replay, rules sheet & Rules button, "How to play" card
+  - Rules sheet & HUD Rules button, "How to play" card, and in-game tutorial entry
   - Sound & vibration (FR-45), colourblind patterns (FR-43)
   - FR-12 44 px vertical hit height under tilt squash (about 40, 36, 32, and 29 px at 6x6, 7x7, 8x8, and 16x16 on a
     360 px phone until pan and zoom are added)
@@ -121,7 +142,6 @@ flat `Board`. The flat `Board` keeps all pointer, drag, keyboard, and ARIA input
     player name
   - Pinch zoom & touch panning for trays wider than screen, region pattern marks
   - Confirm prompt before replacing a saved game (one tap on tier replaces half-played game)
-  - N-8 focus live region and contrast measurement
 
 ## Conventions
 

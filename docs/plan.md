@@ -87,7 +87,8 @@ Open questions and assumptions are listed in `srs.md` section 2.
 3. **Flat playable.** State, storage, a 2D debug board, settings, undo, hints, lives. Full rules playable.
 4. **3D scene.** Output-only tray, dough, cookies, crumbs, sprinkles, orthographic camera, diff-based animation.
 5. **Polish.** Win and fail flows; **5a** accessibility pass (complete: live region, measured contrast, focus colour,
-   cell-label cues, canvas `aria-hidden`); **5b** tutorial; sound, themes, performance pass.
+   cell-label cues, canvas `aria-hidden`); **5b** tutorial (complete: 4x4 guided tray, Home offer, Settings replay,
+   `crumbtray:tutorial:v1`); sound, themes, performance pass.
 6. **Release.** Static build, base path for hosting, README, `ASSETS.md`.
 
 ### Phase 4 bundle baseline and deferrals

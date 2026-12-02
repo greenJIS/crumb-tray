@@ -36,7 +36,9 @@ loads lazily.
 - Title "Crumb Tray" with the cookie mascot.
 - Continue card when a saved puzzle exists: tier, size, elapsed time, lives.
 - Tier picker: Easy, Medium, Hard, Expert, Master. Each shows solved count and best time.
-- "How to play" card (opens the rules sheet) and the tutorial replay.
+- Tutorial offer card ("New to Crumb Tray?") shown when `seen` is false and no game is in progress: "Start" opens the
+  tutorial without marking `seen`; "Not now" marks `seen` (`crumbtray:tutorial:v1`) and hides the card. Replay is in
+  Settings opened from Home; the "How to play" card is deferred (`plan.md`).
 - Settings button and a footer with version and credits.
 
 ### 2.3 Game
@@ -68,7 +70,7 @@ Layout, portrait phone (360 px wide):
 
 | Modal | Opens from | Notes |
 | --- | --- | --- |
-| Settings | gear | Tabs: Play, Look, Sound, Data. Changes apply at once. |
+| Settings | gear | Tabs: Play, Look, Sound, Data. Play tab ends with "Replay tutorial" when opened from Home. |
 | Pause | pause button or `Esc` | Hides the tray (blur). Restart and New puzzle need a second tap. |
 | Rules | rules button | Three rules with small 3D or SVG examples. |
 | Hint | hint button | Highlights target and shows text. Buttons: Apply, Close. |
@@ -76,12 +78,33 @@ Layout, portrait phone (360 px wide):
 | Fail | lives reach 0 | Retry same puzzle, New puzzle, Home. |
 | Confirm | tier change mid-game | Only when the board has progress. |
 
-Modals grow from the control that opened them and shrink back. Focus is trapped and returns on close.
+Modals grow from the control that opened them and shrink back. Focus is trapped and returns on close. When opened
+from Home, Settings renders a "Replay tutorial" button at the end of the Play tab (closing Settings and starting the
+tutorial); opened from a game it omits the button.
 
 ### 2.5 Tutorial
 
-A 4x4 tray with a character bubble and a dimmed backdrop. Steps: place the first cookie, row and column rule, mark with
-crumbs, the touching rule, place the rest, use a hint. Skippable at any time.
+A guided 4x4 tray (`TutorialScreen`) with a "How to Play" header, a "Skip" button, a `role="status"` bubble above the
+grid (never covering a cell at 360 px), and `Board` in `full` mode (no 3D scene or dimmed backdrop). Each mount starts
+at step 1 on the fixed puzzle (`regions = [0,0,0,1, 0,0,1,1, 2,3,1,1, 3,3,3,1]`, solution `[1, 7, 8, 14]`), with the
+active step's target cell highlighted by the hint ring:
+
+1. Cookie at cell 8 (Region C has one cell).
+2. Crumb at cell 12 (same column as cell 8).
+3. Crumb at cell 13 (diagonal to cell 8; cookies never touch).
+4. Cookie at cell 14 (only cell left in Region D).
+5. Cookie at cell 7 (row 1 deduction).
+6. Cookie at cell 1 (last cell in row 0).
+7. Text-only final step explaining that the Hint button shows the next move in a real game, with a "Done" button.
+
+**Gesture and persistence contract:** `Board` runs with `placementMode="both"`, auto-crumbs off, and no drag-paint
+callbacks (`onPaint` and `onPreview` omitted, so dragging does nothing), ignoring the game store's action toggle and
+`placementMode` setting. Tap (after the 250 ms double-tap wait) or `Space` sends a crumb; double-tap, 500 ms press,
+or `Enter` sends a cookie. A wrong cell shows `"Not there. Try the highlighted cell."`, the right cell with the wrong
+gesture shows `"Right cell, other gesture. Double-tap or hold for a cookie, tap for a crumb."`, and input on step 7
+shows `"Tap Done to finish."` without changing state or lives. "Skip" and "Done" mark `seen` (`crumbtray:tutorial:v1`)
+and return to Home; `Escape` returns without marking `seen`. Tutorial code never imports the game or stats stores or
+writes `crumbtray:game:v1` or `crumbtray:stats:v1`.
 
 ## 3. Interaction
 
@@ -143,7 +166,7 @@ is original. Strings live in one `src/lib/text.ts` file so translation can be ad
 
 ## 6. Manual checklist (used for acceptance)
 
-1. Complete the tutorial by touch on a 360 px phone viewport.
+1. Complete the tutorial by touch on a 360 px phone viewport, confirming the bubble never covers a board cell.
 2. Complete an Easy puzzle with only taps, then another with only the keyboard.
 3. Lose all lives. Retry works and restores lives and hints.
 4. Use every hint type and apply one. Undo it.
@@ -157,3 +180,5 @@ is original. Strings live in one `src/lib/text.ts` file so translation can be ad
 11. Verify `display: contents` rows (`role="row"`) read as rows in Safari with VoiceOver; file a follow-up if not.
 12. Overlay marks (cookies, crumbs, locked crumbs) are visible against every region colour.
 13. Play and navigate at 200% browser zoom without overlap or clipped controls.
+14. Complete the tutorial by keyboard only (Arrow keys, Space, Enter, Done), confirming the focused cell stays visible
+    while the bubble shows and Escape returns without dismissing the Home offer.
