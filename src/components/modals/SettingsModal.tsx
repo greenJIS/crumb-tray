@@ -63,7 +63,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
               setTab('play');
               setConfirmReset(false);
             }}
-            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa ${
+            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
               tab === 'play'
                 ? 'bg-cocoa text-cream shadow-xs'
                 : 'text-cocoa hover:bg-cocoa/10'
@@ -76,7 +76,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             role="tab"
             aria-selected={tab === 'data'}
             onClick={() => setTab('data')}
-            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa ${
+            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
               tab === 'data'
                 ? 'bg-cocoa text-cream shadow-xs'
                 : 'text-cocoa hover:bg-cocoa/10'
@@ -110,7 +110,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                       role="radio"
                       aria-checked={selected}
                       onClick={() => update({ placementMode: option.value })}
-                      className={`min-h-11 min-w-11 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa ${
+                      className={`min-h-11 min-w-11 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                         selected
                           ? 'bg-cocoa text-cream shadow-xs'
                           : 'text-cocoa hover:bg-cocoa/10'
@@ -133,7 +133,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                     role="switch"
                     aria-checked={enabled}
                     onClick={() => update({ [item.key]: !enabled })}
-                    className="flex min-h-11 min-w-11 items-center justify-between rounded-xl border border-cocoa/20 px-3 py-2 text-left text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
+                    className="flex min-h-11 min-w-11 items-center justify-between rounded-xl border border-cocoa/20 px-3 py-2 text-left text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <span>{item.label}</span>
                     <span
@@ -182,7 +182,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             <button
               type="button"
               onClick={handleReset}
-              className="min-h-11 min-w-11 rounded-xl border border-rose-700/40 bg-rose-50 px-4 text-sm font-semibold text-rose-800 transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
+              className="min-h-11 min-w-11 rounded-xl border border-rose-700/40 bg-rose-50 px-4 text-sm font-semibold text-rose-800 transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {confirmReset ? 'Confirm reset stats' : 'Reset stats'}
             </button>
@@ -193,7 +193,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
+            className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Close
           </button>

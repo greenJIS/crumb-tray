@@ -55,21 +55,21 @@ export function Hud({ onNotice }: HudProps) {
             type="button"
             disabled={game.history.length === 0}
             onClick={undo}
-            className="min-h-11 min-w-11 rounded-lg border border-cocoa/25 px-3 text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 min-w-11 rounded-lg border border-cocoa/25 px-3 text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
           >
             Undo
           </button>
           <button
             type="button"
             onClick={handleHint}
-            className="min-h-11 min-w-11 rounded-lg border border-cocoa/25 px-3 text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
+            className="min-h-11 min-w-11 rounded-lg border border-cocoa/25 px-3 text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Hint ({game.hintsLeft})
           </button>
           <button
             type="button"
             onClick={togglePause}
-            className="min-h-11 min-w-11 rounded-lg border border-cocoa/25 px-3 text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
+            className="min-h-11 min-w-11 rounded-lg border border-cocoa/25 px-3 text-sm font-medium text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Pause
           </button>

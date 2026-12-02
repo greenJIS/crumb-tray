@@ -26,7 +26,7 @@ export function ActionToggle({ mode, onChange }: ActionToggleProps) {
             role="radio"
             aria-checked={active}
             onClick={() => onChange(item.value)}
-            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa ${
+            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
               active
                 ? 'bg-cocoa text-cream shadow-xs'
                 : 'text-cocoa hover:bg-cocoa/10'

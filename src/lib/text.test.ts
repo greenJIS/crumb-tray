@@ -134,5 +134,17 @@ describe('cellLabel', () => {
     expect(cellLabel(puzzle, cells, 2)).toBe(
       'row 1, column 3, region vanilla, locked crumb',
     );
+    expect(cellLabel(puzzle, cells, 0, { conflict: false, hint: false })).toBe(
+      'row 1, column 1, region vanilla, crumb',
+    );
+    expect(cellLabel(puzzle, cells, 0, { conflict: true, hint: false })).toBe(
+      'row 1, column 1, region vanilla, crumb, conflict',
+    );
+    expect(cellLabel(puzzle, cells, 0, { conflict: false, hint: true })).toBe(
+      'row 1, column 1, region vanilla, crumb, hint',
+    );
+    expect(cellLabel(puzzle, cells, 0, { conflict: true, hint: true })).toBe(
+      'row 1, column 1, region vanilla, crumb, conflict, hint',
+    );
   });
 });

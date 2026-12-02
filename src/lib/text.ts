@@ -99,6 +99,11 @@ export function hintText(hint: Hint, size?: number): string {
   return `${technique}: ${detail} (${noun} ${cells})`;
 }
 
+export interface CellLabelFlags {
+  conflict: boolean;
+  hint: boolean;
+}
+
 /**
  * Formats an accessible label for a board cell with 1-based row and column.
  */
@@ -106,9 +111,13 @@ export function cellLabel(
   puzzle: Puzzle,
   cells: readonly CellState[],
   cell: number,
+  flags?: CellLabelFlags,
 ): string {
   const coords = formatRowCol(cell, puzzle.size);
   const region = regionName(puzzle.regions[cell]);
   const state = CELL_STATE_LABEL[cells[cell]];
-  return `${coords}, region ${region}, ${state}`;
+  let label = `${coords}, region ${region}, ${state}`;
+  if (flags?.conflict) label += ', conflict';
+  if (flags?.hint) label += ', hint';
+  return label;
 }

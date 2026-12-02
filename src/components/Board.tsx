@@ -308,6 +308,7 @@ export function Board({
       <div className="relative" style={contentStyle}>
         {rootW > 0 && canvas != null && (
           <div
+            aria-hidden="true"
             className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
             style={{ width: layout.canvasW, height: layout.canvasH }}
           >
@@ -335,7 +336,10 @@ export function Board({
                     state={game.cells[cell]}
                     region={regions[cell]}
                     edges={regionEdges(regions, size, cell)}
-                    label={cellLabel(game.puzzle, game.cells, cell)}
+                    label={cellLabel(game.puzzle, game.cells, cell, {
+                      conflict: conflictSet.has(cell),
+                      hint: hintSet.has(cell),
+                    })}
                     isHint={hintSet.has(cell)}
                     isConflict={conflictSet.has(cell)}
                     isDrag={dragSet.has(cell)}

@@ -141,7 +141,7 @@ describe('App full flow', () => {
 
     expect(screen.getByLabelText('Lives: 2 of 3')).toBeInTheDocument();
     expect(cells[target]).toHaveAttribute('data-state', 'locked');
-    expect(cells[target]).toHaveAccessibleName(/locked crumb$/);
+    expect(cells[target]).toHaveAccessibleName(/locked crumb, conflict$/);
 
     // Locked cell cannot be placed on again
     await user.keyboard('{Enter}');

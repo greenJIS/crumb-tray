@@ -82,7 +82,7 @@ export function Cell({
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       onPointerEnter={onPointerEnter}
-      className={`relative flex aspect-square items-center justify-center select-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cocoa ${bgClass} ${borderTop} ${borderRight} ${borderBottom} ${borderLeft} ${ringClass} ${dragClass}`}
+      className={`relative flex aspect-square items-center justify-center select-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${bgClass} ${borderTop} ${borderRight} ${borderBottom} ${borderLeft} ${ringClass} ${dragClass}`}
     >
       {!isOverlay && state === 'crumb' && (
         <span

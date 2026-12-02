@@ -109,9 +109,11 @@ describe('Board', () => {
 
     expect(cells[1]).toHaveAttribute('data-conflict', 'true');
     expect(cells[1]).not.toHaveAttribute('data-hint');
+    expect(cells[1]).toHaveAccessibleName(/, conflict$/);
 
     expect(cells[2]).toHaveAttribute('data-drag', 'true');
     expect(cells[3]).toHaveAttribute('data-hint', 'true');
+    expect(cells[3]).toHaveAccessibleName(/, hint$/);
     expect(cells[4]).not.toHaveAttribute('data-hint');
     expect(cells[4]).not.toHaveAttribute('data-conflict');
     expect(cells[4]).not.toHaveAttribute('data-drag');
@@ -243,6 +245,7 @@ describe('Board', () => {
 
     const canvasNode = screen.getByTestId('canvas-node');
     expect(canvasNode).toBeInTheDocument();
+    expect(canvasNode.parentElement).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('grid')).not.toContainElement(canvasNode);
   });
 
