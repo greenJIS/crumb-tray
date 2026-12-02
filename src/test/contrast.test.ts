@@ -63,4 +63,14 @@ describe('theme contrast', () => {
       ).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it('meets at least 3:1 for cocoa-deep on each region-0 to region-15', () => {
+    const cocoaDeep = token('cocoa-deep');
+    for (const region of REGIONS) {
+      expect(
+        contrastRatio(cocoaDeep, token(region)),
+        `cocoa-deep on ${region}`,
+      ).toBeGreaterThanOrEqual(3);
+    }
+  });
 });
