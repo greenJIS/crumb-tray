@@ -13,6 +13,10 @@ import { saveGame } from '../../storage/gameStorage.ts';
 import { resetGameStoreForTests, useGameStore } from '../../store/gameStore.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
 import { useStatsStore } from '../../store/statsStore.ts';
+import {
+  resetTutorialStoreForTests,
+  useTutorialStore,
+} from '../../store/tutorialStore.ts';
 import { setMatchMedia, setResizeWidth } from '../../test/setup.ts';
 import {
   getTraySceneRenderCount,
@@ -22,8 +26,28 @@ import {
   triggerFirstFrame,
   triggerRestored,
 } from '../../test/traySceneStub.tsx';
+import { TUTORIAL_STEPS } from '../../tutorial/steps.ts';
 import { GameScreen } from './GameScreen.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
+import { TutorialScreen } from './TutorialScreen.tsx';
+
+if (typeof window.PointerEvent === 'undefined') {
+  class PolyfillPointerEvent extends MouseEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+
+    constructor(type: string, params: PointerEventInit = {}) {
+      super(type, params);
+      this.pointerId = params.pointerId ?? 0;
+      this.pointerType = params.pointerType ?? '';
+    }
+  }
+  Object.defineProperty(window, 'PointerEvent', {
+    configurable: true,
+    writable: true,
+    value: PolyfillPointerEvent,
+  });
+}
 
 vi.mock(
   '../../scene/TrayScene.tsx',
@@ -36,6 +60,7 @@ beforeEach(() => {
   resetTraySceneStub();
   mockWebgl();
   resetGameStoreForTests();
+  resetTutorialStoreForTests();
   useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS } });
   useStatsStore.setState({ stats: emptyStats() });
 });
@@ -62,7 +87,7 @@ describe('HomeScreen', () => {
     useStatsStore.setState({ stats });
     useGameStore.setState({ start: startSpy });
 
-    render(<HomeScreen />);
+    render(<HomeScreen onStartTutorial={vi.fn()} />);
 
     expect(
       screen.getByRole('heading', { name: 'Crumb Tray' }),
@@ -89,12 +114,12 @@ describe('HomeScreen', () => {
     const saved = easyGame();
     saveGame(saved);
 
-    const { rerender } = render(<HomeScreen />);
+    const { rerender } = render(<HomeScreen onStartTutorial={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
 
     const playing = { ...saved, elapsedMs: 65_000, lives: 2 };
     useGameStore.setState({ game: playing, view: 'home' });
-    rerender(<HomeScreen />);
+    rerender(<HomeScreen onStartTutorial={vi.fn()} />);
 
     const continueBtn = screen.getByRole('button', { name: /continue/i });
     const card = continueBtn.closest('section');
@@ -115,14 +140,14 @@ describe('HomeScreen', () => {
       game: { ...playing, status: 'won' },
       view: 'home',
     });
-    rerender(<HomeScreen />);
+    rerender(<HomeScreen onStartTutorial={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
 
     useGameStore.setState({
       game: { ...playing, status: 'failed' },
       view: 'home',
     });
-    rerender(<HomeScreen />);
+    rerender(<HomeScreen onStartTutorial={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
   });
 
@@ -130,7 +155,7 @@ describe('HomeScreen', () => {
     const user = userEvent.setup();
     useGameStore.setState({ error: 'Worker failed', loading: true });
 
-    render(<HomeScreen />);
+    render(<HomeScreen onStartTutorial={vi.fn()} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Worker failed');
     expect(screen.getByRole('status')).toHaveTextContent(/loading/i);
@@ -757,5 +782,98 @@ describe('GameScreen', () => {
     const spanAfterSecondHint = region.querySelector('span');
     expect(spanAfterSecondHint).not.toBeNull();
     expect(spanAfterSecondHint).not.toBe(spanAfterFirstHint);
+  });
+});
+
+describe('TutorialScreen', () => {
+  it('shows step 1 in a status bubble, renders Board in full mode with cell 8 hinted, handles tap vs double-tap, and preserves grid focus', () => {
+    vi.useFakeTimers();
+    render(<TutorialScreen onExit={vi.fn()} />);
+
+    const bubble = screen.getByRole('status');
+    expect(bubble).toHaveTextContent(TUTORIAL_STEPS[0].text);
+
+    const grid = screen.getByRole('grid');
+    expect(grid.style.transform).toBe('');
+    const cells = screen.getAllByRole('gridcell');
+    expect(cells).toHaveLength(16);
+    expect(cells[8]).toHaveAttribute('data-hint', 'true');
+    expect(cells[8]).toHaveClass('ring-cocoa');
+    expect(cells[8]).toHaveAttribute('data-state', 'empty');
+
+    const initialLabel = cells[8].getAttribute('aria-label');
+
+    // Single tap on cell 8 -> wrong gesture, cell stays empty
+    cells[8].focus();
+    fireEvent.pointerDown(cells[8], { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(bubble).toHaveTextContent(TUTORIAL_STEPS[0].wrongGesture);
+    expect(cells[8]).toHaveAttribute('data-state', 'empty');
+    expect(cells[8]).toHaveAttribute('aria-label', initialLabel);
+
+    // Double-tap on cell 8 -> places cookie, advances to step 2
+    fireEvent.pointerDown(cells[8], { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0 });
+    fireEvent.pointerDown(cells[8], { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0 });
+
+    expect(cells[8]).toHaveAttribute('data-state', 'cookie');
+    expect(cells[8].getAttribute('aria-label')).not.toBe(initialLabel);
+    expect(cells[8]).toHaveAccessibleName(/cookie/i);
+    expect(bubble).toHaveTextContent(TUTORIAL_STEPS[1].text);
+    expect(document.activeElement).toBe(cells[8]);
+    expect(document.activeElement).not.toBe(bubble);
+  });
+
+  it('hides Done until step 7, clears hintCells at step 7, and Done marks seen and calls onExit', async () => {
+    const user = userEvent.setup();
+    const onExit = vi.fn();
+    render(<TutorialScreen onExit={onExit} />);
+
+    const bubble = screen.getByRole('status');
+
+    for (const step of TUTORIAL_STEPS) {
+      if (step.allow === null) break;
+      expect(screen.queryByRole('button', { name: /done/i })).toBeNull();
+      const cells = screen.getAllByRole('gridcell');
+      cells[step.allow.cell].focus();
+      await user.keyboard(step.allow.action === 'cookie' ? '{Enter}' : ' ');
+      expect(document.activeElement).toBe(cells[step.allow.cell]);
+      expect(document.activeElement).not.toBe(bubble);
+    }
+
+    expect(bubble).toHaveTextContent(TUTORIAL_STEPS[6].text);
+    for (const cell of screen.getAllByRole('gridcell')) {
+      expect(cell).not.toHaveAttribute('data-hint');
+    }
+
+    const doneBtn = screen.getByRole('button', { name: /done/i });
+    await user.click(doneBtn);
+    expect(useTutorialStore.getState().seen).toBe(true);
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('Skip marks seen and calls onExit', async () => {
+    const user = userEvent.setup();
+    const onExit = vi.fn();
+    render(<TutorialScreen onExit={onExit} />);
+
+    await user.click(screen.getByRole('button', { name: /skip/i }));
+    expect(useTutorialStore.getState().seen).toBe(true);
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape calls onExit and leaves seen false', async () => {
+    const user = userEvent.setup();
+    const onExit = vi.fn();
+    render(<TutorialScreen onExit={onExit} />);
+
+    await user.keyboard('{Escape}');
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(useTutorialStore.getState().seen).toBe(false);
   });
 });

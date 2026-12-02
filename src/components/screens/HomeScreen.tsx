@@ -10,7 +10,12 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { useStatsStore } from '../../store/statsStore.ts';
 import { SettingsModal } from '../modals/SettingsModal.tsx';
 
-export function HomeScreen() {
+export function HomeScreen({
+  onStartTutorial,
+}: {
+  onStartTutorial: () => void;
+}) {
+  void onStartTutorial;
   const game = useGameStore((s) => s.game);
   const loading = useGameStore((s) => s.loading);
   const error = useGameStore((s) => s.error);
