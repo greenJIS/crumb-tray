@@ -26,6 +26,11 @@ export const NOTICE_NEED_DOUBLE_TAP = 'Double tap to place a cookie.';
 export const NOTICE_NEED_HOLD = 'Press and hold to place a cookie.';
 export const SCENE_FALLBACK_TEXT =
   '3D view is unavailable. Showing the flat board.';
+export const TRAY_VIEW_LABEL = 'Tray view';
+export const ZOOM_OUT_LABEL = 'Zoom out';
+export const ZOOM_IN_LABEL = 'Zoom in';
+export const ZOOM_FIT_LABEL = 'Fit';
+export const MOVE_MODE_LABEL = 'Move';
 
 export const TECHNIQUE_TEXT: Record<TechniqueName, string> = {
   'single-in-region':
