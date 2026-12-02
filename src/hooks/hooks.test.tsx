@@ -3,10 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../game/settings.ts';
 import { easyGame } from '../game/testing.ts';
 import { NO_HINT_TEXT } from '../lib/text.ts';
+import { haptics } from '../lib/haptics.ts';
+import { sound } from '../lib/sound.ts';
+import { toggleCrumb } from '../game/actions.ts';
+import type { Hint } from '../game/hints.ts';
+import type { GameState } from '../game/types.ts';
 import * as gameStorage from '../storage/gameStorage.ts';
 import { resetGameStoreForTests, useGameStore } from '../store/gameStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useAutosave } from './useAutosave.ts';
+import { type FeedbackSettings, useGameFeedback } from './useGameFeedback.ts';
 import { useGameKeys } from './useGameKeys.ts';
 import { useGameTimer } from './useGameTimer.ts';
 
@@ -332,5 +338,68 @@ describe('useAutosave', () => {
     window.dispatchEvent(new Event('pagehide'));
     document.dispatchEvent(new Event('visibilitychange'));
     expect(saveSpy).not.toHaveBeenCalled();
+  });
+});
+
+function FeedbackHarness({
+  game,
+  hint,
+  settings,
+}: {
+  game: GameState | null;
+  hint: Hint | null;
+  settings: FeedbackSettings;
+}) {
+  useGameFeedback(game, hint, settings);
+  return null;
+}
+
+describe('useGameFeedback', () => {
+  it('plays sound and triggers haptics on gameplay transitions and ignores ticks or settings-only renders', () => {
+    const playSpy = vi.spyOn(sound, 'play').mockImplementation(() => {});
+    const hapticSpy = vi.spyOn(haptics, 'tap').mockImplementation(() => {});
+    const g0 = easyGame();
+    const prefs: FeedbackSettings = {
+      sound: true,
+      volume: 75,
+      vibration: false,
+    };
+
+    const { rerender } = render(
+      <FeedbackHarness game={g0} hint={null} settings={prefs} />,
+    );
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(hapticSpy).not.toHaveBeenCalled();
+
+    const g1 = toggleCrumb(g0, 0);
+    rerender(<FeedbackHarness game={g1} hint={null} settings={prefs} />);
+    expect(playSpy).toHaveBeenCalledWith('crumb', { sound: true, volume: 75 });
+    expect(hapticSpy).toHaveBeenCalledWith('crumb', false);
+
+    const g1Ticked = { ...g1, elapsedMs: 1000 };
+    rerender(
+      <FeedbackHarness
+        game={g1Ticked}
+        hint={null}
+        settings={{ sound: true, volume: 30, vibration: true }}
+      />,
+    );
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(hapticSpy).toHaveBeenCalledTimes(1);
+
+    const g2 = toggleCrumb(g1Ticked, 1);
+    rerender(
+      <FeedbackHarness
+        game={g2}
+        hint={null}
+        settings={{ sound: true, volume: 30, vibration: true }}
+      />,
+    );
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    expect(playSpy).toHaveBeenLastCalledWith('crumb', {
+      sound: true,
+      volume: 30,
+    });
+    expect(hapticSpy).toHaveBeenLastCalledWith('crumb', true);
   });
 });
