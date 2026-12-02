@@ -148,7 +148,8 @@ card or Home Settings `"Replay tutorial"`.
 - Tailwind utilities only. Tokens live in the `@theme {}` block of `src/index.css`. No `tailwind.config.ts`.
 - Commits follow `type(scope): summary`. Husky `commit-msg` runs commitlint. Run lint, `prettier --check` and the tests
   yourself before committing. Never use `--no-verify`.
-- Protected branches: `main`, `master`, `dev`, `develop`. Work on a feature branch and open a PR. Commit only when asked.
+- Branches: `main` is not protected in this project, overriding the global protected-branch rule. Commit and merge to
+  `main` directly when asked. No PR is required. Commit only when asked.
 - Markdown follows strict markdownlint with lines up to 120 characters (`.markdownlint-cli2.jsonc`).
 
 ## IP and assets
