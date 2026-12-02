@@ -413,4 +413,21 @@ describe('SettingsModal', () => {
     await user.click(screen.getByRole('button', { name: /replay tutorial/i }));
     expect(onReplayTutorial).toHaveBeenCalledTimes(1);
   });
+
+  it('defaults Colourblind patterns switch to checked and persists toggling it off', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal onClose={vi.fn()} />);
+
+    const toggle = screen.getByRole('switch', {
+      name: /colourblind patterns/i,
+    });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(useSettingsStore.getState().settings.colourblindPatterns).toBe(
+      false,
+    );
+    expect(loadSettings().colourblindPatterns).toBe(false);
+  });
 });

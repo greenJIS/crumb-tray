@@ -19,7 +19,11 @@ const PLACEMENT_OPTIONS: readonly { value: PlacementMode; label: string }[] = [
 
 interface ToggleItem {
   readonly key:
-    'autoCrumbs' | 'autoCrumbsRegion' | 'showConflicts' | 'showTimer';
+    | 'autoCrumbs'
+    | 'autoCrumbsRegion'
+    | 'showConflicts'
+    | 'showTimer'
+    | 'colourblindPatterns';
   readonly label: string;
 }
 
@@ -28,6 +32,7 @@ const TOGGLE_ITEMS: readonly ToggleItem[] = [
   { key: 'autoCrumbsRegion', label: 'Auto-crumbs region' },
   { key: 'showConflicts', label: 'Show conflicts' },
   { key: 'showTimer', label: 'Show timer' },
+  { key: 'colourblindPatterns', label: 'Colourblind patterns' },
 ];
 
 export function SettingsModal({
