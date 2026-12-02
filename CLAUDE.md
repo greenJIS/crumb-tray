@@ -9,8 +9,8 @@ cookie in place of the cat and a cozy 3D look. Static web app, no backend, no ac
 
 **Status:** design documents (`docs/plan.md`, `docs/srs.md`, `docs/ui-plan.md`), pure-TS engine (`src/engine/`), the
 2D flat playable game (`src/game/`, `src/storage/`, `src/store/`, `src/components/`, `src/hooks/`, `src/lib/`), the
-3D scene (`src/scene/`), the Slice 5a accessibility pass, the Slice 5b tutorial (`src/tutorial/`), and the Slice 5c
-colourblind patterns are complete. Sound and themes remain deferred to later phases.
+3D scene (`src/scene/`), the Slice 5a accessibility pass, the Slice 5b tutorial (`src/tutorial/`), the Slice 5c
+colourblind patterns, and the Slice 5d tray zoom and pan are complete. Sound and themes remain deferred to later phases.
 
 ## Process: AI-DLC
 
@@ -79,11 +79,11 @@ Pure-TypeScript puzzle rules, human-technique solver/grader, deterministic gener
     `crumbtray:game:v1`, and `STORAGE_KEYS.tutorial` (`crumbtray:tutorial:v1`)
   - `src/store/` — Zustand stores (`settingsStore.ts`, `statsStore.ts`, `gameStore.ts`, `tutorialStore.ts`) and
     injectable worker client (`engineClient.ts`)
-  - `src/components/` — 2D flat board (`Board.tsx`, `Cell.tsx`, `regionStyles.ts`), 3D scene wrapper (`SceneLayer.tsx`,
-    `SceneErrorBoundary.tsx`), HUD (`Hud.tsx`, `Hearts.tsx`, `Timer.tsx`, `ActionToggle.tsx`, `HintBar.tsx`,
-    `Toast.tsx`), modal frame (`Modal.tsx`), screens (`screens/HomeScreen.tsx`, `screens/GameScreen.tsx`,
-    `screens/TutorialScreen.tsx`), modals (`modals/WinModal.tsx`, `modals/FailModal.tsx`, `modals/PauseModal.tsx`,
-    `modals/SettingsModal.tsx`)
+  - `src/components/` — 2D flat board (`Board.tsx`, `Cell.tsx`, `TrayViewControls.tsx`, `regionStyles.ts`), 3D scene
+    wrapper (`SceneLayer.tsx`, `SceneErrorBoundary.tsx`), HUD (`Hud.tsx`, `Hearts.tsx`, `Timer.tsx`,
+    `ActionToggle.tsx`, `HintBar.tsx`, `Toast.tsx`), modal frame (`Modal.tsx`), screens (`screens/HomeScreen.tsx`,
+    `screens/GameScreen.tsx`, `screens/TutorialScreen.tsx`), modals (`modals/WinModal.tsx`, `modals/FailModal.tsx`,
+    `modals/PauseModal.tsx`, `modals/SettingsModal.tsx`)
   - `src/hooks/` — `useAnnouncement.ts`, `useGameTimer.ts`, `useGameKeys.ts`, `useAutosave.ts`, `useReducedMotion.ts`
   - `src/lib/` — `text.ts`, `tierLabels.ts`, `webgl.ts`
   - `src/tutorial/` — scripted 4x4 tutorial puzzle (`puzzle.ts`), 7-step rules (`steps.ts`), and local state hook
@@ -101,7 +101,7 @@ flat `Board`. The flat `Board` keeps all pointer, drag, keyboard, and ARIA input
 - **Directory map:**
   - `src/scene/` — `types.ts` (scene props and transition types) and `TrayScene.tsx` (lazy default-exported `<Canvas>`
     entry)
-  - `src/scene/model/` — pure TS geometry, layout, diffs, and animation (`constants.ts`, `trayLayout.ts`,
+  - `src/scene/model/` — pure TS geometry, layout, diffs, and animation (`constants.ts`, `trayLayout.ts`, `trayView.ts`,
     `cameraFit.ts`, `diffCells.ts`, `scatter.ts`, `timelines.ts`)
   - `src/scene/render/` — R3F render components (`useSceneFrames.ts`, `Tray.tsx`, `Dough.tsx`, `Cookie.tsx`,
     `Crumbs.tsx`, `Sprinkles.tsx`)
@@ -121,27 +121,27 @@ card or Home Settings `"Replay tutorial"`.
   - `steps.ts` — `TUTORIAL_STEPS` (steps 1–7) and `checkInput`
   - `useTutorial.ts` — local `useState`-backed tutorial state machine (`useTutorial`)
 
-### Coverage and deferrals (through Slice 5c)
+### Coverage and deferrals (through Slice 5d)
 
-- **Covered:** FR-5 to FR-11, FR-12 (44 px width where tray fits; vertical hit height reduced by 25-degree tilt squash,
-  at least 32 px up to 8x8 on 360 px phones), FR-13/FR-15 (3D wrong-cookie wobble/crack animation; conflicts shown only
-  after wrong cookie), FR-14, FR-16 to FR-27, FR-32, FR-33 to FR-33b, FR-34, FR-35, FR-36 (flat subset: placement
-  mode, auto-crumbs, auto-crumbs region, show conflicts, show timer, colourblind patterns), FR-37 to FR-42, FR-43
-  (16 CSS-gradient patterns with `cocoa-deep` ink on `empty`/`crumb` cells, default-on `colourblindPatterns` switch),
-  N-5 (100.98 kB initial JS under 450 kB limit; 245.29 kB lazy scene chunk), N-7 (WebGL fallback), N-8 (action-result
-  live region, measured contrast in `src/test/contrast.test.ts`, distinct `outline-focus`, cell-label conflict/hint
-  cues, canvas `aria-hidden`, 44 px buttons, `prefers-reduced-motion`, non-colour region patterns).
+- **Covered:** FR-5 to FR-11, FR-12 (zoom 1 overlay hit height on a 328 px root is 39.9 px at 5x5–6x6, 36.3 px at 7x7,
+  32.3 px at 8x8, 29.1 px at 9x9, and 29.0 px at 10x10+; two 1.25x zoom taps via `TrayViewControls` reach >= 44 px on
+  all sizes, and `Move` mode pans one-handed without pinch), FR-13/FR-15 (3D wrong-cookie wobble/crack animation;
+  conflicts shown only after wrong cookie), FR-14, FR-16 to FR-27, FR-32, FR-33 to FR-33b, FR-34, FR-35, FR-36 (flat
+  subset: placement mode, auto-crumbs, auto-crumbs region, show conflicts, show timer, colourblind patterns), FR-37 to
+  FR-42, FR-43 (16 CSS-gradient patterns with `cocoa-deep` ink on `empty`/`crumb` cells, default-on
+  `colourblindPatterns` switch), N-5 (101.98 kB initial JS under 450 kB limit; 245.29 kB lazy scene chunk), N-7 (WebGL
+  fallback), N-8 (action-result live region, measured contrast in `src/test/contrast.test.ts`, distinct `outline-focus`,
+  cell-label conflict/hint cues, canvas `aria-hidden`, 44 px buttons, `prefers-reduced-motion`, non-colour region
+  patterns).
 - **Deferred to later phases:**
   - Rules sheet & HUD Rules button, "How to play" card, and in-game tutorial entry
   - Sound & vibration (FR-45)
-  - FR-12 44 px vertical hit height under tilt squash (about 40, 36, 32, and 29 px at 6x6, 7x7, 8x8, and 16x16 on a
-    360 px phone until pan and zoom are added)
   - N-4 phone frame-rate measurement and graphics quality setting
   - Home footer, progress strip, landscape layout, Hint modal & Confirm modal (tier change mid-game)
   - Hint tint of related rows/columns/regions, cookie-bite Hearts icons and FR-14 bitten-heart animation, drag-count pill
   - Settings tabs Look and Sound, dark theme, left-handed layout, reduce-motion & graphics quality settings (FR-36),
     player name
-  - Pinch zoom & touch panning for trays wider than screen
+  - Two-finger pinch zoom and pan (multi-touch alternative; single-pointer pan is covered via `Move` mode)
   - Confirm prompt before replacing a saved game (one tap on tier replaces half-played game)
 
 ## Conventions

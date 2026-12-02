@@ -89,7 +89,8 @@ Open questions and assumptions are listed in `srs.md` section 2.
 5. **Polish.** Win and fail flows; **5a** accessibility pass (complete: live region, measured contrast, focus colour,
    cell-label cues, canvas `aria-hidden`); **5b** tutorial (complete: 4x4 guided tray, Home offer, Settings replay,
    `crumbtray:tutorial:v1`); **5c** colourblind patterns (complete: 16 CSS-gradient patterns on `empty` and `crumb`
-   cells, default-on `colourblindPatterns` switch); sound, themes, performance pass.
+   cells, default-on `colourblindPatterns` switch); **5d** tray zoom and pan (complete: `trayLayout` zoom scaling,
+   `TrayViewControls` toolbar, `scrollAfterZoom`, single-pointer `Move` mode); sound, themes, performance pass.
 6. **Release.** Static build, base path for hosting, README, `ASSETS.md`.
 
 ### Phase 4 bundle baseline and deferrals
@@ -102,8 +103,9 @@ Open questions and assumptions are listed in `srs.md` section 2.
   - **FR-36:** persisted reduce-motion and graphics quality settings (OS `prefers-reduced-motion` is honoured).
   - **Rules & in-game tutorial entry:** the Rules sheet, the "How to play" card, the HUD Rules button, and an
     in-game tutorial entry (FR-34 is scoped to the Home offer, skip, and Replay from Home Settings).
-  - **FR-12:** 44 px vertical hit height under the 25-degree tilt squash; on a 360 px phone the squashed `overlay`
-    grid gives about 40 px at 6x6, 36 px at 7x7, 32 px at 8x8, and 29 px at 16x16 until pan and zoom are added.
+  - *(Phase 5d baseline note: zoom 1 overlay hit heights on a 328 px root are 39.9 px at 5x5–6x6, 36.3 px at 7x7,
+    32.3 px at 8x8, 29.1 px at 9x9, and 29.0 px at 10x10+; two 1.25x zoom taps reach >= 44 px on all sizes; initial JS
+    is `101.98 kB` gzip.)*
 
 Deferred beyond v1: special levels (blocked cells, locked cells), daily puzzle, share cards.
 

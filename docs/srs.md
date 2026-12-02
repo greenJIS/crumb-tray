@@ -55,8 +55,10 @@ analytics that leave the device, daily puzzles and streaks (v1).
 - **FR-10.** A wrong gesture (a long press when only double tap is on) shows a short toast, not an error.
 - **FR-11.** Keyboard: arrow keys move focus, `Space` toggles a crumb, `Enter` places a cookie, `U` undoes, `H` hints,
   `Esc` opens pause. Every action must be possible without a pointer.
-- **FR-12.** Input works by touch, mouse and keyboard. Hit targets are at least 44 CSS pixels where the tray size
-  allows it. Trays too large for that on a 360-pixel-wide screen use pan and zoom (`ui-plan.md`).
+- **FR-12.** Input works by touch, mouse and keyboard. In overlay view, hit height (`cellPx * cos(25°)`) reaches at
+  least 44 CSS pixels on every tray size within two Zoom in taps from the Tray view toolbar (`Zoom out`, `Zoom in`,
+  `Fit`, `Move`), while keeping the camera fixed (FR-42). Trays wider than a 360-pixel-wide screen can be panned with
+  one finger using Move mode (`ui-plan.md`).
 
 ## 6. Mistakes and lives
 

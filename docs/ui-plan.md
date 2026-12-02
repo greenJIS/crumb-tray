@@ -116,8 +116,9 @@ writes `crumbtray:game:v1` or `crumbtray:stats:v1`.
 - **Hint:** the target cell lifts and glows, the related row, column or region tints, and a line of text explains.
 - **Wrong cookie:** it wobbles, cracks into crumbs, a heart is bitten, and a locked crumb remains.
 - **Feedback beyond sight:** every important event has a sound and an optional vibration.
-- **Touch:** `touch-action: none` on the flat grid (`Board`) to stop scroll and zoom; the canvas takes no pointer
-  events. Page scrolling stays available outside the grid.
+- **Touch:** `touch-action: none` on the flat grid (`Board`) to stop scroll and zoom; when `Move` mode is on in overlay
+  view, the grid swaps to `touch-pan-x touch-pan-y` and ignores touch/pen presses so one finger scrolls the board. The
+  canvas takes no pointer events. Page scrolling stays available outside the grid.
 
 ### Region patterns
 
@@ -167,10 +168,13 @@ readers `"row 3, column 5, region mint, empty"` (appending `, conflict` and `, h
 
 - Breakpoints: `narrow` under 860 px wide, `short` under 600 px tall in landscape. Exact names are set with the `@theme`
   tokens.
-- On a 360 px screen cells are about 51 px at 7x7, 36 px at 10x10, 30 px at 12x12 and 22 px at 16x16. The 44 px
-  target holds up to about 8x8. Trays whose cells would fall under 40 px (9x9 and larger) start zoomed in with a
-  pinch-to-zoom and drag-to-pan view, plus a reset button. 13x13 to 16x16 are meant for tablets and desktop, and
-  phones will rely on zoom. Details to settle during the 3D phase (risk in `plan.md`).
+- On a 328 px board root (360 px screen with 16 px side padding), overlay cell width is 44 px at 5x5–6x6, 40 px at
+  7x7, 35.7 px at 8x8, 32.2 px at 9x9, and 32 px from 10x10 up; under the 25-degree squash, hit heights at zoom 1 are
+  39.9 px (5x5–6x6), 36.3 px (7x7), 32.3 px (8x8), 29.1 px (9x9), and 29.0 px (10x10+). Every overlay tray starts at
+  zoom 1 with a `Tray view` toolbar (`Zoom out`, `Zoom in`, `Fit`, `Move`, and live zoom `%`): two 1.25x steps reach
+  at least 44 px hit height on every size (up to `ZOOM_MAX = 2`), `max-h-[70svh]` caps scroll height while zoomed, and
+  `Move` mode enables single-pointer touch panning (`full` view keeps zoom 1 with no toolbar). 13x13 to 16x16 are meant
+  for tablets and desktop, and phones rely on zoom and Move mode.
 - Quality setting: High (shadows, soft lighting), Low (no shadows, flat lighting, fewer segments). Auto-lowered when
   frame times are poor.
 - Reduce motion replaces animations with instant state changes and removes camera movement.
@@ -198,3 +202,8 @@ is original. Strings live in one `src/lib/text.ts` file so translation can be ad
 13. Play and navigate at 200% browser zoom without overlap or clipped controls.
 14. Complete the tutorial by keyboard only (Arrow keys, Space, Enter, Done), confirming the focused cell stays visible
     while the bubble shows and Escape returns without dismissing the Home offer.
+15. On a 360 px phone viewport at 6x6, 9x9, 12x12, and 16x16, verify the `Tray view` toolbar reaches >= 44 px hit
+    height within two `Zoom in` taps, `Move` mode pans every cell with one finger without placing marks, arrow keys
+    scroll focused cells into view, and a screen reader announces the percentage once per step.
+16. At 200% browser zoom and on a 360 x 640 px viewport, verify the toolbar does not overlap the tray and the capped
+    board root (`max-h-[70svh]`) scrolls cleanly while zoomed.
