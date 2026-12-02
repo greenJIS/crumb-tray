@@ -33,6 +33,7 @@ function renderBoard(
     onPaint: (cells: readonly number[], add: boolean) => void;
     onPreview: (cells: readonly number[]) => void;
     visuals: 'full' | 'overlay';
+    patterned: boolean;
     canvas: ReactNode;
   }> = {},
 ) {
@@ -50,6 +51,7 @@ function renderBoard(
       onPaint={overrides.onPaint}
       onPreview={overrides.onPreview}
       visuals={overrides.visuals}
+      patterned={overrides.patterned}
       canvas={overrides.canvas}
     />,
   );
@@ -380,5 +382,31 @@ describe('Board', () => {
     expect(onPreview).toHaveBeenCalledTimes(1);
     expect(onPreview).toHaveBeenCalledWith([]);
     expect(onPaint).not.toHaveBeenCalled();
+  });
+
+  it('passes patterned to cells so same-region cells share pattern classes and different regions differ', () => {
+    const { container, unmount } = renderBoard({
+      patterned: true,
+      visuals: 'overlay',
+    });
+
+    const region0 = container.querySelectorAll('[data-region="0"]');
+    const region1 = container.querySelectorAll('[data-region="1"]');
+    expect(region0.length).toBeGreaterThan(0);
+    expect(region1.length).toBeGreaterThan(0);
+
+    for (const cell of region0) {
+      expect(cell).toHaveClass('pattern-h', 'pattern-thin');
+    }
+    for (const cell of region1) {
+      expect(cell).toHaveClass('pattern-h', 'pattern-thick');
+    }
+
+    unmount();
+
+    const plain = renderBoard({ patterned: false, visuals: 'overlay' });
+    for (const cell of plain.container.querySelectorAll('[role="gridcell"]')) {
+      expect(cell.className).not.toMatch(/pattern-/);
+    }
   });
 });

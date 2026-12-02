@@ -1,6 +1,6 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { CellState } from '../game/types.ts';
-import { REGION_BG } from './regionStyles.ts';
+import { REGION_BG, REGION_PATTERN } from './regionStyles.ts';
 
 export interface CellEdges {
   readonly top: boolean;
@@ -19,6 +19,7 @@ export interface CellProps {
   readonly isConflict: boolean;
   readonly isDrag: boolean;
   readonly visuals?: 'full' | 'overlay';
+  readonly patterned?: boolean;
   readonly tabIndex: 0 | -1;
   readonly buttonRef: (el: HTMLButtonElement | null) => void;
   readonly onFocus: () => void;
@@ -37,6 +38,7 @@ export function Cell({
   isConflict,
   isDrag,
   visuals = 'full',
+  patterned = false,
   tabIndex,
   buttonRef,
   onFocus,
@@ -46,6 +48,10 @@ export function Cell({
 }: CellProps) {
   const isOverlay = visuals === 'overlay';
   const bgClass = isOverlay ? '' : (REGION_BG[region] ?? 'bg-cream');
+  const patternClass =
+    patterned && (state === 'empty' || state === 'crumb')
+      ? (REGION_PATTERN[region] ?? '')
+      : '';
   const borderTop = edges.top
     ? 'border-t-2 border-t-cocoa'
     : 'border-t border-t-cocoa/25';
@@ -82,7 +88,7 @@ export function Cell({
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       onPointerEnter={onPointerEnter}
-      className={`relative flex aspect-square items-center justify-center select-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${bgClass} ${borderTop} ${borderRight} ${borderBottom} ${borderLeft} ${ringClass} ${dragClass}`}
+      className={`relative flex aspect-square items-center justify-center select-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${bgClass} ${patternClass} ${borderTop} ${borderRight} ${borderBottom} ${borderLeft} ${ringClass} ${dragClass}`}
     >
       {!isOverlay && state === 'crumb' && (
         <span

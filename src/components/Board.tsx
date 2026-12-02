@@ -31,6 +31,7 @@ export interface BoardProps {
   readonly onCookie: (cell: number) => void;
   readonly placementMode?: PlacementMode;
   readonly visuals?: 'full' | 'overlay';
+  readonly patterned?: boolean;
   readonly canvas?: ReactNode;
   readonly onTap?: (cell: number) => void;
   readonly onAlt?: (cell: number) => void;
@@ -59,6 +60,7 @@ export function Board({
   onCookie,
   placementMode = 'both',
   visuals = 'full',
+  patterned = false,
   canvas,
   onTap,
   onAlt,
@@ -344,6 +346,7 @@ export function Board({
                     isConflict={conflictSet.has(cell)}
                     isDrag={dragSet.has(cell)}
                     visuals={visuals}
+                    patterned={patterned}
                     tabIndex={cell === activeCell ? 0 : -1}
                     buttonRef={(el) => {
                       cellRefs.current[cell] = el;

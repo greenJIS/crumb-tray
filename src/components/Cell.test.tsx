@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CellProps } from './Cell.tsx';
 import { Cell } from './Cell.tsx';
+import { REGION_PATTERN } from './regionStyles.ts';
 
 function makeProps(overrides: Partial<CellProps> = {}): CellProps {
   return {
@@ -116,5 +117,112 @@ describe('Cell', () => {
     expect(cell.querySelector('span')).not.toBeNull();
     expect(cell).toHaveClass('bg-region-2');
     expect(cell).toHaveClass('brightness-90');
+  });
+
+  it('adds REGION_PATTERN classes for empty and crumb in full and overlay views when patterned', () => {
+    const expectedClasses = REGION_PATTERN[2].split(' ');
+    const { rerender } = render(
+      <Cell
+        {...makeProps({
+          state: 'empty',
+          region: 2,
+          visuals: 'full',
+          patterned: true,
+        })}
+      />,
+    );
+
+    const cell = screen.getByRole('gridcell');
+    expect(cell).toHaveClass(...expectedClasses);
+
+    rerender(
+      <Cell
+        {...makeProps({
+          state: 'crumb',
+          region: 2,
+          visuals: 'full',
+          patterned: true,
+        })}
+      />,
+    );
+    expect(cell).toHaveClass(...expectedClasses);
+
+    rerender(
+      <Cell
+        {...makeProps({
+          state: 'empty',
+          region: 2,
+          visuals: 'overlay',
+          patterned: true,
+        })}
+      />,
+    );
+    expect(cell).toHaveClass(...expectedClasses);
+
+    rerender(
+      <Cell
+        {...makeProps({
+          state: 'crumb',
+          region: 2,
+          visuals: 'overlay',
+          patterned: true,
+        })}
+      />,
+    );
+    expect(cell).toHaveClass(...expectedClasses);
+  });
+
+  it('omits pattern classes on cookie and locked cells and when patterned is false or omitted', () => {
+    const { rerender } = render(
+      <Cell
+        {...makeProps({
+          state: 'cookie',
+          region: 2,
+          visuals: 'full',
+          patterned: true,
+        })}
+      />,
+    );
+
+    const cell = screen.getByRole('gridcell');
+    expect(cell.className).not.toMatch(/pattern-/);
+
+    for (const [state, visuals, patterned] of [
+      ['locked', 'full', true],
+      ['cookie', 'overlay', true],
+      ['locked', 'overlay', true],
+      ['empty', 'full', false],
+      ['crumb', 'overlay', false],
+      ['empty', 'overlay', undefined],
+    ] as const) {
+      rerender(
+        <Cell
+          {...makeProps({
+            state,
+            region: 2,
+            visuals,
+            patterned,
+          })}
+        />,
+      );
+      expect(cell.className).not.toMatch(/pattern-/);
+    }
+  });
+
+  it('falls back cleanly when region is out of range with patterned true', () => {
+    render(
+      <Cell
+        {...makeProps({
+          state: 'empty',
+          region: 16,
+          visuals: 'overlay',
+          patterned: true,
+        })}
+      />,
+    );
+
+    const cell = screen.getByRole('gridcell');
+    expect(cell.className).not.toContain('undefined');
+    expect(cell.className).not.toMatch(/pattern-/);
   });
 });
