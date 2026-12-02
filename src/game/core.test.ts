@@ -152,6 +152,9 @@ describe('DEFAULT_SETTINGS', () => {
       showConflicts: true,
       showTimer: true,
       colourblindPatterns: true,
+      sound: true,
+      volume: 60,
+      vibration: true,
     });
   });
 });

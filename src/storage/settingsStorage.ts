@@ -16,6 +16,13 @@ function isPlacementMode(value: unknown): value is PlacementMode {
   return value === 'double' || value === 'long' || value === 'both';
 }
 
+function parseVolume(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return DEFAULT_SETTINGS.volume;
+  }
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
 function parseSettings(data: unknown): Settings | null {
   if (!isRecord(data)) return null;
 
@@ -43,6 +50,13 @@ function parseSettings(data: unknown): Settings | null {
       typeof data.colourblindPatterns === 'boolean'
         ? data.colourblindPatterns
         : DEFAULT_SETTINGS.colourblindPatterns,
+    sound:
+      typeof data.sound === 'boolean' ? data.sound : DEFAULT_SETTINGS.sound,
+    volume: parseVolume(data.volume),
+    vibration:
+      typeof data.vibration === 'boolean'
+        ? data.vibration
+        : DEFAULT_SETTINGS.vibration,
   };
 }
 

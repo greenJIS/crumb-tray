@@ -67,6 +67,9 @@ describe('settingsStorage', () => {
       showConflicts: false,
       showTimer: false,
       colourblindPatterns: false,
+      sound: false,
+      volume: 35,
+      vibration: false,
     };
     saveSettings(custom);
     expect(loadSettings()).toEqual(custom);
@@ -106,6 +109,9 @@ describe('settingsStorage', () => {
       showConflicts: false,
       showTimer: DEFAULT_SETTINGS.showTimer,
       colourblindPatterns: DEFAULT_SETTINGS.colourblindPatterns,
+      sound: DEFAULT_SETTINGS.sound,
+      volume: DEFAULT_SETTINGS.volume,
+      vibration: DEFAULT_SETTINGS.vibration,
     });
   });
 
@@ -135,6 +141,69 @@ describe('settingsStorage', () => {
 
     saveSettings({ ...DEFAULT_SETTINGS, colourblindPatterns: false });
     expect(loadSettings().colourblindPatterns).toBe(false);
+  });
+
+  it('defaults and clamps sound, volume, and vibration on invalid values', () => {
+    localStorage.setItem(
+      STORAGE_KEYS.settings,
+      JSON.stringify({ v: 1, data: {} }),
+    );
+    expect(loadSettings()).toMatchObject({
+      sound: true,
+      volume: 60,
+      vibration: true,
+    });
+
+    for (const badBool of ['yes', 1]) {
+      localStorage.setItem(
+        STORAGE_KEYS.settings,
+        JSON.stringify({
+          v: 1,
+          data: { sound: badBool, vibration: badBool },
+        }),
+      );
+      const loaded = loadSettings();
+      expect(loaded.sound).toBe(true);
+      expect(loaded.vibration).toBe(true);
+    }
+
+    for (const badVolume of ['loud', null]) {
+      localStorage.setItem(
+        STORAGE_KEYS.settings,
+        JSON.stringify({ v: 1, data: { volume: badVolume } }),
+      );
+      expect(loadSettings().volume).toBe(60);
+    }
+
+    localStorage.setItem(
+      STORAGE_KEYS.settings,
+      JSON.stringify({ v: 1, data: { volume: -5 } }),
+    );
+    expect(loadSettings().volume).toBe(0);
+
+    localStorage.setItem(
+      STORAGE_KEYS.settings,
+      JSON.stringify({ v: 1, data: { volume: 150 } }),
+    );
+    expect(loadSettings().volume).toBe(100);
+
+    localStorage.setItem(
+      STORAGE_KEYS.settings,
+      JSON.stringify({ v: 1, data: { volume: 42.6 } }),
+    );
+    expect(loadSettings().volume).toBe(43);
+
+    saveSettings({
+      ...DEFAULT_SETTINGS,
+      sound: false,
+      volume: 0,
+      vibration: false,
+    });
+    expect(loadSettings()).toMatchObject({
+      sound: false,
+      volume: 0,
+      vibration: false,
+    });
   });
 });
 

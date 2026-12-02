@@ -7,6 +7,9 @@ export interface Settings {
   showConflicts: boolean;
   showTimer: boolean;
   colourblindPatterns: boolean;
+  sound: boolean;
+  volume: number;
+  vibration: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -16,6 +19,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showConflicts: true,
   showTimer: true,
   colourblindPatterns: true,
+  sound: true,
+  volume: 60,
+  vibration: true,
 };
 
 export type ActionSettings = Pick<Settings, 'autoCrumbs' | 'autoCrumbsRegion'>;
