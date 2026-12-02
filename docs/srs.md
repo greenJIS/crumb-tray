@@ -134,8 +134,8 @@ analytics that leave the device, daily puzzles and streaks (v1).
 ## 12. Settings, persistence, stats
 
 - **FR-36.** Settings (persisted): placement gesture, auto-crumbs, auto-crumbs fill region, show conflicts,
-  colourblind patterns, theme (light, dark), sound and volume, vibration, reduce motion, left-handed layout, graphics
-  quality (see N-4), player name.
+  colourblind patterns (on/off, default on), theme (light, dark), sound and volume, vibration, reduce motion,
+  left-handed layout, graphics quality (see N-4), player name.
 - **FR-37.** The current puzzle autosaves on every move, on tab hide and on page close. Reload restores it, including
   lives, hints, undo history and elapsed time.
 - **FR-38.** Stats kept per tier: puzzles solved, best time, current streak of puzzles without losing a life.
@@ -150,8 +150,7 @@ analytics that leave the device, daily puzzles and streaks (v1).
   3D props, and crumbs as small 3D crumb piles. A win animation scatters sprinkles.
 - **FR-42.** The camera is fixed and tilted. There is no free orbit in v1, so the player never loses the board.
 - **FR-43.** Each region has a distinct colour and a distinct pattern or symbol. Patterns are shown when the
-  colourblind setting is on and always when the colour difference is below the contrast threshold in `ui-plan.md`.
-  Patterns and the colourblind setting are deferred to a later slice.
+  colourblind patterns setting is on (the default).
 - **FR-44.** The cookie is original art: a round chocolate-chip cookie with a face. No cat, dog or other asset from the
   original game.
 - **FR-45.** Sound is synthesized with the Web Audio API (no audio files). Events: place cookie, set crumb, wrong

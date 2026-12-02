@@ -17,12 +17,11 @@ Cozy, warm, tactile. A wooden baking tray on a linen cloth, soft top light, gent
 
 ### Region colours
 
-Sixteen distinguishable dough and icing tones are needed, one per region of the largest tray: vanilla, chocolate,
+sixteen distinguishable dough and icing tones are needed, one per region of the largest tray: vanilla, chocolate,
 strawberry, mint, blueberry, lemon, caramel, lavender, peach, matcha, plus six more to choose (for example raspberry,
-orange, pistachio, cocoa, honey, sky). Each also has a pattern (dots, stripes, checks, waves, zigzag, rings,
-crosshatch, stars, scales, plain, and six more). Patterns show when colourblind mode is on and whenever two regions
-are too close in colour. Trays only use as many styles as they have regions, and neighbouring regions always get
-colours far apart.
+orange, pistachio, cocoa, honey, sky). Each also has a CSS-gradient pattern from eight shapes in two weights (Section
+3), shown when the Colourblind patterns setting is on (the default). Trays only use as many styles as they have
+regions, and neighbouring regions always get colours far apart.
 
 ## 2. Screens
 
@@ -119,6 +118,23 @@ writes `crumbtray:game:v1` or `crumbtray:stats:v1`.
 - **Feedback beyond sight:** every important event has a sound and an optional vibration.
 - **Touch:** `touch-action: none` on the flat grid (`Board`) to stop scroll and zoom; the canvas takes no pointer
   events. Page scrolling stays available outside the grid.
+
+### Region patterns
+
+Patterns are on by default via the `Colourblind patterns` switch in Settings. When enabled, `Cell` applies the region's
+CSS-gradient pattern (`cocoa-deep` ink) to `empty` and `crumb` cells in both `overlay` and `full` views, never to
+`cookie` or `locked` cells. No close-colour pair shares a shape:
+
+| Region | Shape | Weight | Region | Shape | Weight |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Horizontal stripes | thin | 8 | Crosshatch | thin |
+| 1 | Horizontal stripes | thick | 9 | Checks | thin |
+| 2 | Vertical stripes | thin | 10 | Crosshatch | thick |
+| 3 | Diagonal 45° | thin | 11 | Grid | thin |
+| 4 | Vertical stripes | thick | 12 | Checks | thick |
+| 5 | Diagonal 45° | thick | 13 | Concentric rings | thin |
+| 6 | Diagonal -45° | thin | 14 | Grid | thick |
+| 7 | Diagonal -45° | thick | 15 | Concentric rings | thick |
 
 ### Keyboard
 

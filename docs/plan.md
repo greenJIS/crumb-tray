@@ -76,9 +76,9 @@ Open questions and assumptions are listed in `srs.md` section 2.
   (the canvas has `pointer-events: none`), a mode toggle, settings.
 - **Looks too close to the original.** Impact: IP. Response: own art, names, palette and sounds, with a checklist in
   `ASSETS.md`.
-- **Colour regions hard to tell apart.** Impact: accessibility. Response: measured contrast tests (`contrast.test.ts`);
-  region patterns (FR-43) are deferred to a later slice, so overlay mode relies on colour plus the region name in cell
-  labels.
+- **Colour regions hard to tell apart.** Impact: accessibility. Response: measured contrast tests (`contrast.test.ts`),
+  per-region CSS-gradient patterns (`REGION_PATTERN`, FR-43) with `cocoa-deep` ink on `empty` and `crumb` cells (on by
+  default, so no close-colour pair shares a shape), plus the region name in cell labels.
 
 ## 6. Delivery phases
 
@@ -88,7 +88,8 @@ Open questions and assumptions are listed in `srs.md` section 2.
 4. **3D scene.** Output-only tray, dough, cookies, crumbs, sprinkles, orthographic camera, diff-based animation.
 5. **Polish.** Win and fail flows; **5a** accessibility pass (complete: live region, measured contrast, focus colour,
    cell-label cues, canvas `aria-hidden`); **5b** tutorial (complete: 4x4 guided tray, Home offer, Settings replay,
-   `crumbtray:tutorial:v1`); sound, themes, performance pass.
+   `crumbtray:tutorial:v1`); **5c** colourblind patterns (complete: 16 CSS-gradient patterns on `empty` and `crumb`
+   cells, default-on `colourblindPatterns` switch); sound, themes, performance pass.
 6. **Release.** Static build, base path for hosting, README, `ASSETS.md`.
 
 ### Phase 4 bundle baseline and deferrals
@@ -99,8 +100,6 @@ Open questions and assumptions are listed in `srs.md` section 2.
 - **Deferred from Phase 4 (per SRS section 15 item 1):**
   - **N-4:** phone frame-rate measurement (60 fps) and graphics quality setting.
   - **FR-36:** persisted reduce-motion and graphics quality settings (OS `prefers-reduced-motion` is honoured).
-  - **FR-43:** colourblind region patterns/symbols and colourblind setting; overlay mode identifies regions by colour
-    plus the region name in cell labels, leaving a colour-only gap against N-8 for sighted colour-blind players.
   - **Rules & in-game tutorial entry:** the Rules sheet, the "How to play" card, the HUD Rules button, and an
     in-game tutorial entry (FR-34 is scoped to the Home offer, skip, and Replay from Home Settings).
   - **FR-12:** 44 px vertical hit height under the 25-degree tilt squash; on a 360 px phone the squashed `overlay`
