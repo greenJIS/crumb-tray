@@ -46,6 +46,43 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/tutorial/**/*.{ts,tsx}'],
+    ignores: ['src/tutorial/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'three',
+                'three/*',
+                '@react-three/*',
+                '**/store/**',
+                '**/storage/**',
+              ],
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        'localStorage',
+        'sessionStorage',
+        'indexedDB',
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis'].flatMap((object) =>
+          ['localStorage', 'sessionStorage', 'indexedDB'].map((property) => ({
+            object,
+            property,
+          })),
+        ),
+      ],
+    },
+  },
+  {
     files: ['src/scene/TrayScene.tsx', 'src/scene/render/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
