@@ -4,6 +4,7 @@ import { DOUBLE_TAP_MS, LONG_PRESS_MS } from '../game/gestures.ts';
 import type { PlacementMode } from '../game/settings.ts';
 import { easyGame } from '../game/testing.ts';
 import { NOTICE_NEED_DOUBLE_TAP } from '../lib/text.ts';
+import type { TrayView } from '../scene/model/trayView.ts';
 import { Board } from './Board.tsx';
 
 if (typeof window.PointerEvent === 'undefined') {
@@ -28,6 +29,8 @@ function renderInteractiveBoard(
   overrides: Partial<{
     placementMode: PlacementMode;
     visuals: 'full' | 'overlay';
+    view: TrayView;
+    onViewChange: (view: TrayView) => void;
     onTap: (cell: number) => void;
     onAlt: (cell: number) => void;
     onPaint: (cells: readonly number[], add: boolean) => void;
@@ -54,6 +57,8 @@ function renderInteractiveBoard(
       onCookie={onCookie}
       placementMode={overrides.placementMode ?? 'both'}
       visuals={overrides.visuals}
+      view={overrides.view}
+      onViewChange={overrides.onViewChange}
       onTap={onTap}
       onAlt={onAlt}
       onPaint={onPaint}
@@ -343,5 +348,144 @@ describe('Board pointer gestures', () => {
     });
     expect(onTap).toHaveBeenCalledTimes(1);
     expect(onTap).toHaveBeenCalledWith(4);
+  });
+
+  it('swaps touch-none for touch-pan-x touch-pan-y and blocks touch/pen while allowing mouse in Move mode', () => {
+    const { grid, cells, onTap, onAlt, onPaint, onPreview, onCrumb, onCookie } =
+      renderInteractiveBoard({
+        visuals: 'overlay',
+        view: { zoom: 1, moveMode: true },
+        onViewChange: vi.fn(),
+      });
+
+    expect(grid).toHaveClass('touch-pan-x', 'touch-pan-y', 'select-none');
+    expect(grid).not.toHaveClass('touch-none');
+
+    for (const pointerType of ['touch', 'pen', ''] as const) {
+      fireEvent.pointerDown(cells[0], { pointerId: 1, button: 0, pointerType });
+      fireEvent.pointerEnter(cells[1], { pointerId: 1, pointerType });
+      fireEvent.pointerUp(window, { pointerId: 1, button: 0, pointerType });
+    }
+
+    expect(onTap).not.toHaveBeenCalled();
+    expect(onAlt).not.toHaveBeenCalled();
+    expect(onPaint).not.toHaveBeenCalled();
+    expect(onPreview).not.toHaveBeenCalled();
+    expect(onCrumb).not.toHaveBeenCalled();
+    expect(onCookie).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(cells[0], {
+      pointerId: 2,
+      button: 0,
+      pointerType: 'mouse',
+    });
+    fireEvent.pointerEnter(cells[1], { pointerId: 2, pointerType: 'mouse' });
+    fireEvent.pointerUp(window, {
+      pointerId: 2,
+      button: 0,
+      pointerType: 'mouse',
+    });
+
+    expect(onPaint).toHaveBeenCalledWith([0, 1], true);
+  });
+
+  it('cancels active drag when Move toggles on mid-drag and restores touch paint when Move toggles off', () => {
+    const onPaint = vi.fn();
+    const onPreview = vi.fn();
+    const onViewChange = vi.fn();
+    const { game, cells, onCrumb, onCookie, rerender } = renderInteractiveBoard(
+      {
+        visuals: 'overlay',
+        view: { zoom: 1, moveMode: false },
+        onViewChange,
+        onPaint,
+        onPreview,
+      },
+    );
+
+    fireEvent.pointerDown(cells[0], {
+      pointerId: 1,
+      button: 0,
+      pointerType: 'touch',
+    });
+    fireEvent.pointerEnter(cells[1], { pointerId: 1, pointerType: 'touch' });
+    expect(onPreview).toHaveBeenLastCalledWith([0, 1]);
+
+    rerender(
+      <Board
+        game={game}
+        hintCells={[]}
+        conflictCells={[]}
+        dragCells={[]}
+        onCrumb={onCrumb}
+        onCookie={onCookie}
+        visuals="overlay"
+        view={{ zoom: 1, moveMode: true }}
+        onViewChange={onViewChange}
+        onPaint={onPaint}
+        onPreview={onPreview}
+      />,
+    );
+    fireEvent.pointerUp(window, {
+      pointerId: 1,
+      button: 0,
+      pointerType: 'touch',
+    });
+
+    expect(onPreview).toHaveBeenLastCalledWith([]);
+    expect(onPaint).not.toHaveBeenCalled();
+
+    rerender(
+      <Board
+        game={game}
+        hintCells={[]}
+        conflictCells={[]}
+        dragCells={[]}
+        onCrumb={onCrumb}
+        onCookie={onCookie}
+        visuals="overlay"
+        view={{ zoom: 1, moveMode: false }}
+        onViewChange={onViewChange}
+        onPaint={onPaint}
+        onPreview={onPreview}
+      />,
+    );
+
+    fireEvent.pointerDown(cells[2], {
+      pointerId: 2,
+      button: 0,
+      pointerType: 'touch',
+    });
+    fireEvent.pointerEnter(cells[3], { pointerId: 2, pointerType: 'touch' });
+    fireEvent.pointerUp(window, {
+      pointerId: 2,
+      button: 0,
+      pointerType: 'touch',
+    });
+    expect(onPaint).toHaveBeenCalledWith([2, 3], true);
+  });
+
+  it('ignores Move mode in full view', () => {
+    const { grid, cells, onPaint } = renderInteractiveBoard({
+      visuals: 'full',
+      view: { zoom: 1, moveMode: true },
+      onViewChange: vi.fn(),
+    });
+
+    expect(grid).toHaveClass('touch-none');
+    expect(grid).not.toHaveClass('touch-pan-x');
+
+    fireEvent.pointerDown(cells[0], {
+      pointerId: 1,
+      button: 0,
+      pointerType: 'touch',
+    });
+    fireEvent.pointerEnter(cells[1], { pointerId: 1, pointerType: 'touch' });
+    fireEvent.pointerUp(window, {
+      pointerId: 1,
+      button: 0,
+      pointerType: 'touch',
+    });
+    expect(onPaint).toHaveBeenCalledWith([0, 1], true);
   });
 });

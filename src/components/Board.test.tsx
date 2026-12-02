@@ -582,4 +582,20 @@ describe('Board', () => {
     expect(rootDiv.scrollLeft).toBe(0);
     expect(rootDiv.scrollTop).toBe(0);
   });
+
+  it('toggles moveMode when Move button is clicked', async () => {
+    const user = userEvent.setup();
+    const onViewChange = vi.fn();
+    renderBoard({
+      visuals: 'overlay',
+      view: { zoom: 1.25, moveMode: false },
+      onViewChange,
+    });
+    act(() => {
+      setResizeWidth(328);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(onViewChange).toHaveBeenCalledWith({ zoom: 1.25, moveMode: true });
+  });
 });

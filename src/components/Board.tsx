@@ -103,7 +103,10 @@ export function Board({
   const activePointerIdRef = useRef<number | null>(null);
   const windowCleanupRef = useRef<(() => void) | null>(null);
   const machineRef = useRef<GestureMachine | null>(null);
+  const isOverlay = visuals === 'overlay';
+  const moveMode = isOverlay && view?.moveMode === true;
   const prevVisualsRef = useRef(visuals);
+  const prevMoveModeRef = useRef(moveMode);
   const pendingScrollRef = useRef<PendingScroll | null>(null);
 
   const latestRef = useRef({
@@ -163,6 +166,12 @@ export function Board({
     cancelGesture();
   }, [visuals, cancelGesture]);
 
+  useEffect(() => {
+    if (prevMoveModeRef.current === moveMode) return;
+    prevMoveModeRef.current = moveMode;
+    cancelGesture();
+  }, [moveMode, cancelGesture]);
+
   function getMachine(): GestureMachine {
     if (machineRef.current === null) {
       machineRef.current = createGestureMachine(
@@ -218,6 +227,7 @@ export function Board({
     event: ReactPointerEvent<HTMLButtonElement>,
   ): void {
     if (event.button !== 0) return;
+    if (moveMode && event.pointerType !== 'mouse') return;
     if (activePointerIdRef.current !== null) return;
 
     try {
@@ -263,7 +273,6 @@ export function Board({
   const conflictSet = new Set(conflictCells);
   const dragSet = new Set(dragCells);
 
-  const isOverlay = visuals === 'overlay';
   const zoom = isOverlay && view !== undefined ? view.zoom : 1;
   const showToolbar =
     isOverlay && view !== undefined && onViewChange !== undefined;
@@ -426,7 +435,9 @@ export function Board({
             onPointerMove={handleGridPointerMove}
             onBlur={handleGridBlur}
             onContextMenu={(event) => event.preventDefault()}
-            className="mx-auto grid w-full max-w-(--tray-max) min-w-(--tray-min) touch-none grid-cols-[repeat(var(--n),minmax(0,1fr))] border-2 border-cocoa select-none"
+            className={`mx-auto grid w-full max-w-(--tray-max) min-w-(--tray-min) grid-cols-[repeat(var(--n),minmax(0,1fr))] border-2 border-cocoa select-none ${
+              moveMode ? 'touch-pan-x touch-pan-y' : 'touch-none'
+            }`}
           >
             {Array.from({ length: size }, (_, r) => (
               <div key={r} role="row" className="contents">
