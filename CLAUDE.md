@@ -10,7 +10,8 @@ cookie in place of the cat and a cozy 3D look. Static web app, no backend, no ac
 **Status:** design documents (`docs/plan.md`, `docs/srs.md`, `docs/ui-plan.md`), pure-TS engine (`src/engine/`), the
 2D flat playable game (`src/game/`, `src/storage/`, `src/store/`, `src/components/`, `src/hooks/`, `src/lib/`), the
 3D scene (`src/scene/`), the Slice 5a accessibility pass, the Slice 5b tutorial (`src/tutorial/`), the Slice 5c
-colourblind patterns, and the Slice 5d tray zoom and pan are complete. Sound and themes remain deferred to later phases.
+colourblind patterns, the Slice 5d tray zoom and pan, and the Slice 5e sound and vibration are complete. Themes and
+later polish remain deferred to future phases.
 
 ## Process: AI-DLC
 
@@ -84,8 +85,9 @@ Pure-TypeScript puzzle rules, human-technique solver/grader, deterministic gener
     `ActionToggle.tsx`, `HintBar.tsx`, `Toast.tsx`), modal frame (`Modal.tsx`), screens (`screens/HomeScreen.tsx`,
     `screens/GameScreen.tsx`, `screens/TutorialScreen.tsx`), modals (`modals/WinModal.tsx`, `modals/FailModal.tsx`,
     `modals/PauseModal.tsx`, `modals/SettingsModal.tsx`)
-  - `src/hooks/` — `useAnnouncement.ts`, `useGameTimer.ts`, `useGameKeys.ts`, `useAutosave.ts`, `useReducedMotion.ts`
-  - `src/lib/` — `text.ts`, `tierLabels.ts`, `webgl.ts`
+  - `src/hooks/` — `useAnnouncement.ts`, `useGameFeedback.ts`, `useGameTimer.ts`, `useGameKeys.ts`, `useAutosave.ts`,
+    `useReducedMotion.ts`
+  - `src/lib/` — `feedback.ts`, `haptics.ts`, `sound.ts`, `text.ts`, `tierLabels.ts`, `webgl.ts`
   - `src/tutorial/` — scripted 4x4 tutorial puzzle (`puzzle.ts`), 7-step rules (`steps.ts`), and local state hook
     (`useTutorial.ts`)
 
@@ -121,26 +123,25 @@ card or Home Settings `"Replay tutorial"`.
   - `steps.ts` — `TUTORIAL_STEPS` (steps 1–7) and `checkInput`
   - `useTutorial.ts` — local `useState`-backed tutorial state machine (`useTutorial`)
 
-### Coverage and deferrals (through Slice 5d)
+### Coverage and deferrals (through Slice 5e)
 
 - **Covered:** FR-5 to FR-11, FR-12 (zoom 1 overlay hit height on a 328 px root is 39.9 px at 5x5–6x6, 36.3 px at 7x7,
   32.3 px at 8x8, 29.1 px at 9x9, and 29.0 px at 10x10+; two 1.25x zoom taps via `TrayViewControls` reach >= 44 px on
   all sizes, and `Move` mode pans one-handed without pinch), FR-13/FR-15 (3D wrong-cookie wobble/crack animation;
-  conflicts shown only after wrong cookie), FR-14, FR-16 to FR-27, FR-32, FR-33 to FR-33b, FR-34, FR-35, FR-36 (flat
-  subset: placement mode, auto-crumbs, auto-crumbs region, show conflicts, show timer, colourblind patterns), FR-37 to
-  FR-42, FR-43 (16 CSS-gradient patterns with `cocoa-deep` ink on `empty`/`crumb` cells, default-on
-  `colourblindPatterns` switch), N-5 (101.98 kB initial JS under 450 kB limit; 245.29 kB lazy scene chunk), N-7 (WebGL
-  fallback), N-8 (action-result live region, measured contrast in `src/test/contrast.test.ts`, distinct `outline-focus`,
-  cell-label conflict/hint cues, canvas `aria-hidden`, 44 px buttons, `prefers-reduced-motion`, non-colour region
-  patterns).
+  conflicts shown only after wrong cookie), FR-14, FR-16 to FR-27, FR-32, FR-33 to FR-33b, FR-34, FR-35, FR-36 (flat +
+  audio subset: placement mode, auto-crumbs, auto-crumbs region, show conflicts, show timer, colourblind patterns,
+  sound, volume, vibration), FR-37 to FR-42, FR-43 (16 CSS-gradient patterns with `cocoa-deep` ink on `empty`/`crumb`
+  cells, default-on `colourblindPatterns` switch), FR-45 (Web Audio synthesized sound effects and Vibration API
+  haptics via `sound.ts`, `haptics.ts`, `feedback.ts`, and `useGameFeedback` in `GameScreen` and `TutorialScreen`),
+  N-5 (103.84 kB initial JS under 450 kB limit; 245.29 kB lazy scene chunk), N-7 (WebGL fallback), N-8 (action-result
+  live region, measured contrast in `src/test/contrast.test.ts`, distinct `outline-focus`, cell-label conflict/hint
+  cues, canvas `aria-hidden`, 44 px buttons, `prefers-reduced-motion`, non-colour region patterns).
 - **Deferred to later phases:**
   - Rules sheet & HUD Rules button, "How to play" card, and in-game tutorial entry
-  - Sound & vibration (FR-45)
   - N-4 phone frame-rate measurement and graphics quality setting
   - Home footer, progress strip, landscape layout, Hint modal & Confirm modal (tier change mid-game)
   - Hint tint of related rows/columns/regions, cookie-bite Hearts icons and FR-14 bitten-heart animation, drag-count pill
-  - Settings tabs Look and Sound, dark theme, left-handed layout, reduce-motion & graphics quality settings (FR-36),
-    player name
+  - Settings tab Look, dark theme, left-handed layout, reduce-motion & graphics quality settings (FR-36), player name
   - Two-finger pinch zoom and pan (multi-touch alternative; single-pointer pan is covered via `Move` mode)
   - Confirm prompt before replacing a saved game (one tap on tier replaces half-played game)
 

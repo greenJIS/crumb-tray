@@ -79,7 +79,8 @@ Layout, portrait phone (360 px wide):
 
 Modals grow from the control that opened them and shrink back. Focus is trapped and returns on close. When opened
 from Home, Settings renders a "Replay tutorial" button at the end of the Play tab (closing Settings and starting the
-tutorial); opened from a game it omits the button.
+tutorial); opened from a game it omits the button. The `Sound` tab exposes `Sound` (switch, default on), `Volume`
+(`0–100` slider, default `60`), and `Vibration` (switch, default on), persisting immediately to `crumbtray:settings:v1`.
 
 ### 2.5 Tutorial
 
@@ -115,7 +116,9 @@ writes `crumbtray:game:v1` or `crumbtray:stats:v1`.
 - **Conflicts:** when on, cells that break a rule get a red rim and the offending row, column or region pulses once.
 - **Hint:** the target cell lifts and glows, the related row, column or region tints, and a line of text explains.
 - **Wrong cookie:** it wobbles, cracks into crumbs, a heart is bitten, and a locked crumb remains.
-- **Feedback beyond sight:** every important event has a sound and an optional vibration.
+- **Feedback beyond sight:** every gameplay event (`cookie`, `crumb`, `erase`, `wrong`, `hint`, `undo`, `win`, `fail`)
+  triggers a synthesized Web Audio cue and an optional `navigator.vibrate` pulse in both `GameScreen` and
+  `TutorialScreen`, ignoring initial mount, puzzle switches, retries, timer ticks, and settings-only changes.
 - **Touch:** `touch-action: none` on the flat grid (`Board`) to stop scroll and zoom; when `Move` mode is on in overlay
   view, the grid swaps to `touch-pan-x touch-pan-y` and ignores touch/pen presses so one finger scrolls the board. The
   canvas takes no pointer events. Page scrolling stays available outside the grid.
@@ -207,3 +210,6 @@ is original. Strings live in one `src/lib/text.ts` file so translation can be ad
     scroll focused cells into view, and a screen reader announces the percentage once per step.
 16. At 200% browser zoom and on a 360 x 640 px viewport, verify the toolbar does not overlap the tray and the capped
     board root (`max-h-[70svh]`) scrolls cleanly while zoomed.
+17. On the Settings `Sound` tab, verify Web Audio tones play at default volume (`60%`) on cookie/crumb/erase/wrong/hint/
+    undo/win/fail moves, scale with the `Volume` slider, stay silent when `Sound` is Off or volume is `0`, and do not
+    fire on timer ticks, puzzle switches, retries, or settings toggles.
