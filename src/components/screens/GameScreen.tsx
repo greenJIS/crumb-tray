@@ -11,6 +11,10 @@ import {
   markSceneBroken,
 } from '../../lib/webgl.ts';
 import { SPRINKLE_INTRO_MS } from '../../scene/model/constants.ts';
+import {
+  DEFAULT_TRAY_VIEW,
+  type TrayView,
+} from '../../scene/model/trayView.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
 import { Board } from '../Board.tsx';
@@ -48,6 +52,9 @@ export function GameScreen() {
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(() => isSceneBroken());
   const [prevPaused, setPrevPaused] = useState(paused);
+  const puzzleKey = game === null ? '' : `${game.tier}:${game.level}`;
+  const [view, setView] = useState<TrayView>(DEFAULT_TRAY_VIEW);
+  const [prevPuzzleKey, setPrevPuzzleKey] = useState(puzzleKey);
   const [winDelayDone, setWinDelayDone] = useState(false);
   const reducedMotion = useReducedMotion();
   const noticeTimerRef = useRef<number | null>(null);
@@ -56,6 +63,11 @@ export function GameScreen() {
     setPrevPaused(paused);
     setSceneReady(false);
     setSceneFailed(isSceneBroken());
+  }
+
+  if (prevPuzzleKey !== puzzleKey) {
+    setPrevPuzzleKey(puzzleKey);
+    setView(DEFAULT_TRAY_VIEW);
   }
 
   const delayWin = game?.status === 'won' && sceneReady && !reducedMotion;
@@ -202,6 +214,8 @@ export function GameScreen() {
             placementMode={settings.placementMode}
             visuals={overlay ? 'overlay' : 'full'}
             patterned={settings.colourblindPatterns}
+            view={view}
+            onViewChange={setView}
             canvas={
               flatForced ? undefined : (
                 <SceneLayer

@@ -869,6 +869,79 @@ describe('GameScreen', () => {
     });
     expect(emptyCell.className).not.toMatch(/pattern-/);
   });
+
+  it('shows Tray view toolbar only in overlay mode, preserves view across pause and Settings, and resets on puzzle change', async () => {
+    const user = userEvent.setup();
+    const firstGame = easyGame();
+    useGameStore.setState({ game: firstGame, view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+
+    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
+
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    const toolbar = screen.getByRole('group', { name: 'Tray view' });
+    expect(toolbar.querySelector('output')).toHaveTextContent('100%');
+
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(toolbar.querySelector('output')).toHaveTextContent('125%');
+    expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: /settings/i }));
+    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
+
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: /resume/i }));
+    act(() => {
+      setResizeWidth(328);
+    });
+    await screen.findByTestId('scene');
+    act(() => {
+      triggerFirstFrame();
+    });
+
+    const resumedToolbar = screen.getByRole('group', { name: 'Tray view' });
+    expect(resumedToolbar.querySelector('output')).toHaveTextContent('125%');
+    expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    act(() => {
+      useGameStore.setState({
+        game: { ...firstGame, level: firstGame.level + 1 },
+      });
+    });
+    expect(resumedToolbar.querySelector('output')).toHaveTextContent('100%');
+    expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('never shows Tray view toolbar when ?flat=1 is set', async () => {
+    window.history.pushState({}, '', '?flat=1');
+    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
+
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+    await act(async () => {});
+
+    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
+  });
 });
 
 describe('TutorialScreen', () => {
@@ -979,5 +1052,6 @@ describe('TutorialScreen', () => {
       });
     });
     expect(emptyCell.className).not.toMatch(/pattern-/);
+    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
   });
 });
