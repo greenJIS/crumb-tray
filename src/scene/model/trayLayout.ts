@@ -23,13 +23,12 @@ export function trayLayout(
   size: number,
   rootW: number,
   overlay: boolean,
+  zoom = 1,
 ): TrayLayout {
   const oc = clamp(rootW / (size + 2 * RIM), 32, 44);
-  const canvasW = (size + 2 * RIM) * oc;
-  const canvasH =
-    ((size + 2 * RIM) * SQUASH +
-      2 * Math.max(TRAY_THICKNESS, COOKIE_HEIGHT) * Math.sin(TILT_RAD)) *
-    oc;
+  const canvasHeightFactor =
+    (size + 2 * RIM) * SQUASH +
+    2 * Math.max(TRAY_THICKNESS, COOKIE_HEIGHT) * Math.sin(TILT_RAD);
 
   if (rootW <= 0 || !overlay) {
     const cellPx = clamp(rootW / size, 32, 44);
@@ -39,19 +38,19 @@ export function trayLayout(
       gridPxW,
       gridPxH: gridPxW,
       rimPx: 0,
-      canvasW,
-      canvasH,
+      canvasW: (size + 2 * RIM) * oc,
+      canvasH: canvasHeightFactor * oc,
     };
   }
 
-  const cellPx = oc;
+  const cellPx = oc * zoom;
   const gridPxW = cellPx * size;
   return {
     cellPx,
     gridPxW,
     gridPxH: gridPxW * SQUASH,
     rimPx: RIM * cellPx,
-    canvasW,
-    canvasH,
+    canvasW: (size + 2 * RIM) * cellPx,
+    canvasH: canvasHeightFactor * cellPx,
   };
 }

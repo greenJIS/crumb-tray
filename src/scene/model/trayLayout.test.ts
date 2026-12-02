@@ -69,4 +69,39 @@ describe('trayLayout', () => {
       expect(full.canvasH).toBe(overlay.canvasH);
     },
   );
+
+  it.each([6, 9, 16])(
+    'matches 3-arg trayLayout when zoom is 1 (size %i)',
+    (size) => {
+      expect(trayLayout(size, 328, true, 1)).toEqual(
+        trayLayout(size, 328, true),
+      );
+    },
+  );
+
+  it('scales overlay cellPx, grid, rim, and canvas dimensions by zoom and reaches >= 44px hit height by 1.56x', () => {
+    for (const zoom of [1.25, 1.56, 2]) {
+      for (const size of [6, 9, 12, 16]) {
+        const base = trayLayout(size, 328, true);
+        const scaled = trayLayout(size, 328, true, zoom);
+        expect(scaled.cellPx).toBeCloseTo(base.cellPx * zoom, 10);
+        expect(scaled.gridPxW).toBeCloseTo(base.gridPxW * zoom, 10);
+        expect(scaled.gridPxH).toBeCloseTo(base.gridPxH * zoom, 10);
+        expect(scaled.rimPx).toBeCloseTo(base.rimPx * zoom, 10);
+        expect(scaled.canvasW).toBeCloseTo(base.canvasW * zoom, 10);
+        expect(scaled.canvasH).toBeCloseTo(base.canvasH * zoom, 10);
+      }
+    }
+
+    for (const size of [5, 6, 7, 8, 9, 10, 16]) {
+      const zoomed = trayLayout(size, 328, true, 1.56);
+      expect(zoomed.cellPx * SQUASH).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it('ignores zoom in full mode and when rootW is 0', () => {
+    expect(trayLayout(8, 328, false, 2)).toEqual(trayLayout(8, 328, false));
+    expect(trayLayout(8, 0, true, 2)).toEqual(trayLayout(8, 0, true));
+    expect(trayLayout(8, 0, false, 2)).toEqual(trayLayout(8, 0, false));
+  });
 });
