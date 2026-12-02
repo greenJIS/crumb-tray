@@ -6,6 +6,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -20,7 +21,14 @@ import type { GameState } from '../game/types.ts';
 import { cellLabel } from '../lib/text.ts';
 import { SQUASH } from '../scene/model/constants.ts';
 import { trayLayout } from '../scene/model/trayLayout.ts';
+import {
+  scrollAfterZoom,
+  stepZoom,
+  type TrayView,
+  ZOOM_MAX,
+} from '../scene/model/trayView.ts';
 import { Cell } from './Cell.tsx';
+import { TrayViewControls } from './TrayViewControls.tsx';
 
 export interface BoardProps {
   readonly game: GameState;
@@ -32,6 +40,8 @@ export interface BoardProps {
   readonly placementMode?: PlacementMode;
   readonly visuals?: 'full' | 'overlay';
   readonly patterned?: boolean;
+  readonly view?: TrayView;
+  readonly onViewChange?: (view: TrayView) => void;
   readonly canvas?: ReactNode;
   readonly onTap?: (cell: number) => void;
   readonly onAlt?: (cell: number) => void;
@@ -51,6 +61,18 @@ type TrayStyle = CSSProperties & {
   '--n': string;
 };
 
+type PendingScroll =
+  | { readonly type: 'fit' }
+  | {
+      readonly type: 'zoom';
+      readonly left: number;
+      readonly top: number;
+      readonly vw: number;
+      readonly vh: number;
+      readonly bw: number;
+      readonly bh: number;
+    };
+
 export function Board({
   game,
   hintCells,
@@ -61,6 +83,8 @@ export function Board({
   placementMode = 'both',
   visuals = 'full',
   patterned = false,
+  view,
+  onViewChange,
   canvas,
   onTap,
   onAlt,
@@ -80,6 +104,7 @@ export function Board({
   const windowCleanupRef = useRef<(() => void) | null>(null);
   const machineRef = useRef<GestureMachine | null>(null);
   const prevVisualsRef = useRef(visuals);
+  const pendingScrollRef = useRef<PendingScroll | null>(null);
 
   const latestRef = useRef({
     placementMode,
@@ -239,7 +264,63 @@ export function Board({
   const dragSet = new Set(dragCells);
 
   const isOverlay = visuals === 'overlay';
-  const layout = trayLayout(size, rootW, isOverlay);
+  const zoom = isOverlay && view !== undefined ? view.zoom : 1;
+  const showToolbar =
+    isOverlay && view !== undefined && onViewChange !== undefined;
+  const layout = trayLayout(size, rootW, isOverlay, zoom);
+
+  useLayoutEffect(() => {
+    const pending = pendingScrollRef.current;
+    pendingScrollRef.current = null;
+    const el = rootRef.current;
+    if (!pending || !el) return;
+    if (pending.type === 'fit') {
+      el.scrollLeft = 0;
+      el.scrollTop = 0;
+      return;
+    }
+    const next = scrollAfterZoom(
+      { left: pending.left, top: pending.top },
+      { w: pending.vw, h: pending.vh },
+      { w: pending.bw, h: pending.bh },
+      { w: el.scrollWidth, h: el.scrollHeight },
+    );
+    el.scrollLeft = next.left;
+    el.scrollTop = next.top;
+  }, [zoom]);
+
+  const handleZoomStep = (dir: 1 | -1) => {
+    if (!view || !onViewChange) return;
+    const el = rootRef.current;
+    if (el) {
+      pendingScrollRef.current = {
+        type: 'zoom',
+        left: el.scrollLeft,
+        top: el.scrollTop,
+        vw: el.clientWidth,
+        vh: el.clientHeight,
+        bw: el.scrollWidth,
+        bh: el.scrollHeight,
+      };
+    }
+    onViewChange({ ...view, zoom: stepZoom(view.zoom, dir) });
+  };
+
+  const handleFit = () => {
+    if (!view || !onViewChange) return;
+    if (view.zoom === 1 && rootRef.current) {
+      rootRef.current.scrollLeft = 0;
+      rootRef.current.scrollTop = 0;
+    } else {
+      pendingScrollRef.current = { type: 'fit' };
+    }
+    onViewChange({ ...view, zoom: 1 });
+  };
+
+  const handleToggleMove = () => {
+    if (!view || !onViewChange) return;
+    onViewChange({ ...view, moveMode: !view.moveMode });
+  };
 
   const contentStyle: CSSProperties | undefined = isOverlay
     ? {
@@ -251,9 +332,10 @@ export function Board({
       }
     : undefined;
 
+  const gridScaled = isOverlay && view !== undefined && view.zoom > 1;
   const gridStyle: TrayStyle = {
-    '--tray-min': `${size * 32}px`,
-    '--tray-max': `${size * 44}px`,
+    '--tray-min': gridScaled ? `${layout.gridPxW}px` : `${size * 32}px`,
+    '--tray-max': gridScaled ? `${layout.gridPxW}px` : `${size * 44}px`,
     '--n': String(size),
     ...(isOverlay
       ? {
@@ -306,64 +388,84 @@ export function Board({
   }
 
   return (
-    <div ref={rootRef} className="w-full overflow-auto">
-      <div className="relative" style={contentStyle}>
-        {rootW > 0 && canvas != null && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
-            style={{ width: layout.canvasW, height: layout.canvasH }}
-          >
-            {canvas}
-          </div>
-        )}
-        <div
-          ref={gridRef}
-          role="grid"
-          aria-label={`Baking tray, ${size} by ${size}`}
-          style={gridStyle}
-          onPointerMove={handleGridPointerMove}
-          onBlur={handleGridBlur}
-          onContextMenu={(event) => event.preventDefault()}
-          className="mx-auto grid w-full max-w-(--tray-max) min-w-(--tray-min) touch-none grid-cols-[repeat(var(--n),minmax(0,1fr))] border-2 border-cocoa select-none"
-        >
-          {Array.from({ length: size }, (_, r) => (
-            <div key={r} role="row" className="contents">
-              {Array.from({ length: size }, (_, c) => {
-                const cell = r * size + c;
-                return (
-                  <Cell
-                    key={cell}
-                    cell={cell}
-                    state={game.cells[cell]}
-                    region={regions[cell]}
-                    edges={regionEdges(regions, size, cell)}
-                    label={cellLabel(game.puzzle, game.cells, cell, {
-                      conflict: conflictSet.has(cell),
-                      hint: hintSet.has(cell),
-                    })}
-                    isHint={hintSet.has(cell)}
-                    isConflict={conflictSet.has(cell)}
-                    isDrag={dragSet.has(cell)}
-                    visuals={visuals}
-                    patterned={patterned}
-                    tabIndex={cell === activeCell ? 0 : -1}
-                    buttonRef={(el) => {
-                      cellRefs.current[cell] = el;
-                    }}
-                    onFocus={() => setFocusedCell(cell)}
-                    onKeyDown={(event) => handleKeyDown(cell, event)}
-                    onPointerDown={(event) =>
-                      handleCellPointerDown(cell, event)
-                    }
-                    onPointerEnter={(event) =>
-                      handleCellPointerEnter(cell, event)
-                    }
-                  />
-                );
-              })}
+    <div className="flex w-full flex-col gap-2">
+      {showToolbar && (
+        <TrayViewControls
+          zoom={view.zoom}
+          maxZoom={ZOOM_MAX}
+          moveMode={view.moveMode}
+          onZoomIn={() => handleZoomStep(1)}
+          onZoomOut={() => handleZoomStep(-1)}
+          onFit={handleFit}
+          onToggleMove={handleToggleMove}
+        />
+      )}
+      <div
+        ref={rootRef}
+        className={
+          isOverlay && zoom > 1
+            ? 'max-h-[70svh] w-full overflow-auto overscroll-contain'
+            : 'w-full overflow-auto'
+        }
+      >
+        <div className="relative" style={contentStyle}>
+          {rootW > 0 && canvas != null && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
+              style={{ width: layout.canvasW, height: layout.canvasH }}
+            >
+              {canvas}
             </div>
-          ))}
+          )}
+          <div
+            ref={gridRef}
+            role="grid"
+            aria-label={`Baking tray, ${size} by ${size}`}
+            style={gridStyle}
+            onPointerMove={handleGridPointerMove}
+            onBlur={handleGridBlur}
+            onContextMenu={(event) => event.preventDefault()}
+            className="mx-auto grid w-full max-w-(--tray-max) min-w-(--tray-min) touch-none grid-cols-[repeat(var(--n),minmax(0,1fr))] border-2 border-cocoa select-none"
+          >
+            {Array.from({ length: size }, (_, r) => (
+              <div key={r} role="row" className="contents">
+                {Array.from({ length: size }, (_, c) => {
+                  const cell = r * size + c;
+                  return (
+                    <Cell
+                      key={cell}
+                      cell={cell}
+                      state={game.cells[cell]}
+                      region={regions[cell]}
+                      edges={regionEdges(regions, size, cell)}
+                      label={cellLabel(game.puzzle, game.cells, cell, {
+                        conflict: conflictSet.has(cell),
+                        hint: hintSet.has(cell),
+                      })}
+                      isHint={hintSet.has(cell)}
+                      isConflict={conflictSet.has(cell)}
+                      isDrag={dragSet.has(cell)}
+                      visuals={visuals}
+                      patterned={patterned}
+                      tabIndex={cell === activeCell ? 0 : -1}
+                      buttonRef={(el) => {
+                        cellRefs.current[cell] = el;
+                      }}
+                      onFocus={() => setFocusedCell(cell)}
+                      onKeyDown={(event) => handleKeyDown(cell, event)}
+                      onPointerDown={(event) =>
+                        handleCellPointerDown(cell, event)
+                      }
+                      onPointerEnter={(event) =>
+                        handleCellPointerEnter(cell, event)
+                      }
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

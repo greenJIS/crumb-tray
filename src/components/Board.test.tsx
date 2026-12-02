@@ -6,6 +6,7 @@ import { easyGame } from '../game/testing.ts';
 import type { GameState } from '../game/types.ts';
 import { SQUASH } from '../scene/model/constants.ts';
 import { trayLayout } from '../scene/model/trayLayout.ts';
+import { scrollAfterZoom, type TrayView } from '../scene/model/trayView.ts';
 import { setResizeWidth } from '../test/setup.ts';
 import { Board } from './Board.tsx';
 
@@ -34,6 +35,8 @@ function renderBoard(
     onPreview: (cells: readonly number[]) => void;
     visuals: 'full' | 'overlay';
     patterned: boolean;
+    view: TrayView;
+    onViewChange: (view: TrayView) => void;
     canvas: ReactNode;
   }> = {},
 ) {
@@ -52,6 +55,8 @@ function renderBoard(
       onPreview={overrides.onPreview}
       visuals={overrides.visuals}
       patterned={overrides.patterned}
+      view={overrides.view}
+      onViewChange={overrides.onViewChange}
       canvas={overrides.canvas}
     />,
   );
@@ -408,5 +413,173 @@ describe('Board', () => {
     for (const cell of plain.container.querySelectorAll('[role="gridcell"]')) {
       expect(cell.className).not.toMatch(/pattern-/);
     }
+  });
+
+  it('omits Tray view toolbar without view/onViewChange or in full view even when zoom > 1', () => {
+    const { rerender, game, onCrumb, onCookie } = renderBoard({
+      visuals: 'overlay',
+    });
+    act(() => {
+      setResizeWidth(328);
+    });
+    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
+
+    rerender(
+      <Board
+        game={game}
+        hintCells={[]}
+        conflictCells={[]}
+        dragCells={[]}
+        onCrumb={onCrumb}
+        onCookie={onCookie}
+        visuals="full"
+        view={{ zoom: 1.56, moveMode: false }}
+        onViewChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
+    const grid = screen.getByRole('grid');
+    const root = grid.parentElement?.parentElement;
+    expect(root).not.toHaveClass('max-h-[70svh]');
+    expect(grid.style.getPropertyValue('--tray-min')).toBe(
+      `${game.puzzle.size * 32}px`,
+    );
+  });
+
+  it('renders Tray view toolbar outside rootRef in overlay mode and scales layout + caps root height when zoom > 1', () => {
+    const onViewChange = vi.fn();
+    const game = gameOfSize(8);
+    const { rerender, onCrumb, onCookie } = renderBoard({
+      game,
+      visuals: 'overlay',
+      view: { zoom: 1, moveMode: false },
+      onViewChange,
+    });
+    act(() => {
+      setResizeWidth(328);
+    });
+
+    const group = screen.getByRole('group', { name: 'Tray view' });
+    const grid = screen.getByRole('grid');
+    const contentDiv = grid.parentElement;
+    const rootDiv = contentDiv?.parentElement;
+    expect(rootDiv).not.toBeNull();
+    expect(rootDiv).not.toContainElement(group);
+    expect(rootDiv).toHaveClass('overflow-auto');
+    expect(rootDiv).not.toHaveClass('max-h-[70svh]');
+
+    const zoomedLayout = trayLayout(8, 328, true, 1.25);
+    rerender(
+      <Board
+        game={game}
+        hintCells={[]}
+        conflictCells={[]}
+        dragCells={[]}
+        onCrumb={onCrumb}
+        onCookie={onCookie}
+        visuals="overlay"
+        view={{ zoom: 1.25, moveMode: false }}
+        onViewChange={onViewChange}
+      />,
+    );
+
+    expect(rootDiv).toHaveClass('max-h-[70svh]', 'overscroll-contain');
+    expect(grid.style.getPropertyValue('--tray-min')).toBe(
+      `${zoomedLayout.gridPxW}px`,
+    );
+    expect(grid.style.getPropertyValue('--tray-max')).toBe(
+      `${zoomedLayout.gridPxW}px`,
+    );
+    expect(parseFloat(contentDiv?.style.minWidth ?? '')).toBeCloseTo(
+      zoomedLayout.canvasW,
+      2,
+    );
+  });
+
+  it('updates scroll via scrollAfterZoom on Zoom in and resets zoom and scroll on Fit', async () => {
+    const user = userEvent.setup();
+    const onViewChange = vi.fn();
+    const game = gameOfSize(8);
+    const { rerender, onCrumb, onCookie } = renderBoard({
+      game,
+      visuals: 'overlay',
+      view: { zoom: 1, moveMode: false },
+      onViewChange,
+    });
+    act(() => {
+      setResizeWidth(328);
+    });
+
+    const rootDiv = screen.getByRole('grid').parentElement?.parentElement;
+    expect(rootDiv).not.toBeNull();
+    if (!rootDiv) return;
+
+    let sw = 400;
+    let sh = 400;
+    Object.defineProperty(rootDiv, 'clientWidth', {
+      configurable: true,
+      get: () => 328,
+    });
+    Object.defineProperty(rootDiv, 'clientHeight', {
+      configurable: true,
+      get: () => 400,
+    });
+    Object.defineProperty(rootDiv, 'scrollWidth', {
+      configurable: true,
+      get: () => sw,
+    });
+    Object.defineProperty(rootDiv, 'scrollHeight', {
+      configurable: true,
+      get: () => sh,
+    });
+    rootDiv.scrollLeft = 100;
+    rootDiv.scrollTop = 50;
+
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(onViewChange).toHaveBeenCalledWith({ zoom: 1.25, moveMode: false });
+
+    sw = 800;
+    sh = 800;
+    rerender(
+      <Board
+        game={game}
+        hintCells={[]}
+        conflictCells={[]}
+        dragCells={[]}
+        onCrumb={onCrumb}
+        onCookie={onCookie}
+        visuals="overlay"
+        view={{ zoom: 1.25, moveMode: false }}
+        onViewChange={onViewChange}
+      />,
+    );
+
+    const expectedScroll = scrollAfterZoom(
+      { left: 100, top: 50 },
+      { w: 328, h: 400 },
+      { w: 400, h: 400 },
+      { w: 800, h: 800 },
+    );
+    expect(rootDiv.scrollLeft).toBe(expectedScroll.left);
+    expect(rootDiv.scrollTop).toBe(expectedScroll.top);
+
+    await user.click(screen.getByRole('button', { name: 'Fit' }));
+    expect(onViewChange).toHaveBeenLastCalledWith({ zoom: 1, moveMode: false });
+
+    rerender(
+      <Board
+        game={game}
+        hintCells={[]}
+        conflictCells={[]}
+        dragCells={[]}
+        onCrumb={onCrumb}
+        onCookie={onCookie}
+        visuals="overlay"
+        view={{ zoom: 1, moveMode: false }}
+        onViewChange={onViewChange}
+      />,
+    );
+    expect(rootDiv.scrollLeft).toBe(0);
+    expect(rootDiv.scrollTop).toBe(0);
   });
 });
