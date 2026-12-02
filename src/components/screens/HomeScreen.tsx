@@ -8,6 +8,7 @@ import {
 } from '../../lib/tierLabels.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { useStatsStore } from '../../store/statsStore.ts';
+import { useTutorialStore } from '../../store/tutorialStore.ts';
 import { SettingsModal } from '../modals/SettingsModal.tsx';
 
 export function HomeScreen({
@@ -15,17 +16,19 @@ export function HomeScreen({
 }: {
   onStartTutorial: () => void;
 }) {
-  void onStartTutorial;
   const game = useGameStore((s) => s.game);
   const loading = useGameStore((s) => s.loading);
   const error = useGameStore((s) => s.error);
   const start = useGameStore((s) => s.start);
   const resume = useGameStore((s) => s.resume);
   const stats = useStatsStore((s) => s.stats);
+  const seen = useTutorialStore((s) => s.seen);
+  const markSeen = useTutorialStore((s) => s.markSeen);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const canContinue = game !== null && game.status === 'playing';
+  const showOffer = !seen && !canContinue;
 
   return (
     <main className="min-h-full bg-cream text-cocoa">
@@ -91,6 +94,42 @@ export function HomeScreen({
           </section>
         )}
 
+        {showOffer && (
+          <section
+            aria-labelledby="tutorial-offer-heading"
+            className="flex flex-col gap-3 rounded-2xl border-2 border-crust bg-crust/15 p-4"
+          >
+            <div className="flex flex-col gap-1">
+              <h2
+                id="tutorial-offer-heading"
+                className="text-base font-bold text-cocoa"
+              >
+                New to Crumb Tray?
+              </h2>
+              <p className="text-sm text-cocoa/85">
+                Learn cookies, crumbs, and the no-touch rule in a quick
+                walkthrough.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={onStartTutorial}
+                className="min-h-11 min-w-11 rounded-xl bg-crust px-4 text-sm font-bold text-cocoa-deep transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                Start
+              </button>
+              <button
+                type="button"
+                onClick={markSeen}
+                className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                Not now
+              </button>
+            </div>
+          </section>
+        )}
+
         <section aria-label="Difficulty tiers" className="flex flex-col gap-3">
           {TIER_IDS.map((tier) => {
             const tierStats = stats.tiers[tier];
@@ -125,7 +164,15 @@ export function HomeScreen({
         </section>
       </div>
 
-      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && (
+        <SettingsModal
+          onClose={() => setSettingsOpen(false)}
+          onReplayTutorial={() => {
+            setSettingsOpen(false);
+            onStartTutorial();
+          }}
+        />
+      )}
     </main>
   );
 }

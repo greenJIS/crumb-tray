@@ -171,6 +171,72 @@ describe('HomeScreen', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(settingsBtn).toHaveFocus();
   });
+
+  it('shows the tutorial offer card when unseen and idle, hides on Not now, and calls onStartTutorial on Start without marking seen', async () => {
+    const user = userEvent.setup();
+    const onStartTutorial = vi.fn();
+
+    render(<HomeScreen onStartTutorial={onStartTutorial} />);
+
+    const startBtn = screen.getByRole('button', { name: /^start$/i });
+    const notNowBtn = screen.getByRole('button', { name: /not now/i });
+    const offerCard = startBtn.closest('section');
+    expect(offerCard).not.toBeNull();
+    if (offerCard !== null) {
+      expect(within(offerCard).getByRole('heading')).toBeInTheDocument();
+      expect(
+        within(offerCard).getByRole('button', { name: /not now/i }),
+      ).toBeInTheDocument();
+    }
+
+    await user.click(startBtn);
+    expect(onStartTutorial).toHaveBeenCalledTimes(1);
+    expect(useTutorialStore.getState().seen).toBe(false);
+    expect(
+      screen.getByRole('button', { name: /^start$/i }),
+    ).toBeInTheDocument();
+
+    await user.click(notNowBtn);
+    expect(useTutorialStore.getState().seen).toBe(true);
+    expect(screen.queryByRole('button', { name: /^start$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /not now/i })).toBeNull();
+  });
+
+  it('hides the tutorial offer card when a playing game exists or when seen is true, and shows it for finished games', () => {
+    const playing = easyGame();
+    useGameStore.setState({ game: playing, view: 'home' });
+
+    const { rerender } = render(<HomeScreen onStartTutorial={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /^start$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /not now/i })).toBeNull();
+
+    useGameStore.setState({
+      game: { ...playing, status: 'won' },
+      view: 'home',
+    });
+    rerender(<HomeScreen onStartTutorial={vi.fn()} />);
+    expect(
+      screen.getByRole('button', { name: /^start$/i }),
+    ).toBeInTheDocument();
+
+    useTutorialStore.getState().markSeen();
+    rerender(<HomeScreen onStartTutorial={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /^start$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /not now/i })).toBeNull();
+  });
+
+  it('closes Settings and calls onStartTutorial when Replay tutorial is clicked', async () => {
+    const user = userEvent.setup();
+    const onStartTutorial = vi.fn();
+
+    render(<HomeScreen onStartTutorial={onStartTutorial} />);
+
+    await user.click(screen.getByRole('button', { name: /settings/i }));
+    await user.click(screen.getByRole('button', { name: /replay tutorial/i }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onStartTutorial).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('GameScreen', () => {

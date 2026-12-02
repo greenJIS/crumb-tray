@@ -386,4 +386,29 @@ describe('SettingsModal', () => {
     expect(useStatsStore.getState().stats).toEqual(emptyStats());
     expect(loadStats()).toEqual(emptyStats());
   });
+
+  it('omits Replay tutorial without the prop and renders it on the Play tab when provided', async () => {
+    const user = userEvent.setup();
+    const onReplayTutorial = vi.fn();
+
+    const { rerender } = render(<SettingsModal onClose={vi.fn()} />);
+    expect(
+      screen.queryByRole('button', { name: /replay tutorial/i }),
+    ).toBeNull();
+
+    rerender(
+      <SettingsModal onClose={vi.fn()} onReplayTutorial={onReplayTutorial} />,
+    );
+    const replayBtn = screen.getByRole('button', { name: /replay tutorial/i });
+    expect(replayBtn).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /data/i }));
+    expect(
+      screen.queryByRole('button', { name: /replay tutorial/i }),
+    ).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: /play/i }));
+    await user.click(screen.getByRole('button', { name: /replay tutorial/i }));
+    expect(onReplayTutorial).toHaveBeenCalledTimes(1);
+  });
 });

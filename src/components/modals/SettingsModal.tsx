@@ -8,6 +8,7 @@ import { Modal } from '../Modal.tsx';
 
 export interface SettingsModalProps {
   readonly onClose: () => void;
+  readonly onReplayTutorial?: () => void;
 }
 
 const PLACEMENT_OPTIONS: readonly { value: PlacementMode; label: string }[] = [
@@ -29,7 +30,10 @@ const TOGGLE_ITEMS: readonly ToggleItem[] = [
   { key: 'showTimer', label: 'Show timer' },
 ];
 
-export function SettingsModal({ onClose }: SettingsModalProps) {
+export function SettingsModal({
+  onClose,
+  onReplayTutorial,
+}: SettingsModalProps) {
   const settings = useSettingsStore((s) => s.settings);
   const update = useSettingsStore((s) => s.update);
   const stats = useStatsStore((s) => s.stats);
@@ -150,6 +154,15 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                 );
               })}
             </div>
+            {onReplayTutorial !== undefined && (
+              <button
+                type="button"
+                onClick={onReplayTutorial}
+                className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                Replay tutorial
+              </button>
+            )}
           </div>
         ) : (
           <div
