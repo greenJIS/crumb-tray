@@ -1,7 +1,9 @@
 import {
   DEFAULT_SETTINGS,
+  type GraphicsQuality,
   type PlacementMode,
   type Settings,
+  type ThemeMode,
 } from '../game/settings.ts';
 import {
   isRecord,
@@ -14,6 +16,14 @@ const SETTINGS_VERSION = 1;
 
 function isPlacementMode(value: unknown): value is PlacementMode {
   return value === 'double' || value === 'long' || value === 'both';
+}
+
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'system' || value === 'light' || value === 'dark';
+}
+
+function isGraphicsQuality(value: unknown): value is GraphicsQuality {
+  return value === 'high' || value === 'low';
 }
 
 function parseVolume(value: unknown): number {
@@ -50,6 +60,10 @@ function parseSettings(data: unknown): Settings | null {
       typeof data.colourblindPatterns === 'boolean'
         ? data.colourblindPatterns
         : DEFAULT_SETTINGS.colourblindPatterns,
+    theme: isThemeMode(data.theme) ? data.theme : DEFAULT_SETTINGS.theme,
+    graphicsQuality: isGraphicsQuality(data.graphicsQuality)
+      ? data.graphicsQuality
+      : DEFAULT_SETTINGS.graphicsQuality,
     sound:
       typeof data.sound === 'boolean' ? data.sound : DEFAULT_SETTINGS.sound,
     volume: parseVolume(data.volume),

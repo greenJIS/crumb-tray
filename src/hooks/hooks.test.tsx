@@ -11,10 +11,13 @@ import type { GameState } from '../game/types.ts';
 import * as gameStorage from '../storage/gameStorage.ts';
 import { resetGameStoreForTests, useGameStore } from '../store/gameStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import type { ThemeMode } from '../game/settings.ts';
+import { setMatchMedia } from '../test/setup.ts';
 import { useAutosave } from './useAutosave.ts';
 import { type FeedbackSettings, useGameFeedback } from './useGameFeedback.ts';
 import { useGameKeys } from './useGameKeys.ts';
 import { useGameTimer } from './useGameTimer.ts';
+import { useTheme } from './useTheme.ts';
 
 function setDocumentHidden(hidden: boolean): void {
   Object.defineProperty(document, 'hidden', {
@@ -401,5 +404,46 @@ describe('useGameFeedback', () => {
       volume: 30,
     });
     expect(hapticSpy).toHaveBeenLastCalledWith('crumb', true);
+  });
+});
+
+function ThemeHarness({ theme }: { theme: ThemeMode }) {
+  const resolved = useTheme(theme);
+  return <span data-testid="resolved-theme">{resolved}</span>;
+}
+
+describe('useTheme', () => {
+  afterEach(() => {
+    setMatchMedia(false);
+    document.querySelector('meta[name="color-scheme"]')?.remove();
+  });
+
+  it('resolves system preference, reacts to media changes, and updates meta tag', () => {
+    setMatchMedia(false);
+    const { rerender } = render(<ThemeHarness theme="system" />);
+    expect(screen.getByTestId('resolved-theme')).toHaveTextContent('light');
+    expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
+      'content',
+      'light dark',
+    );
+
+    act(() => {
+      setMatchMedia(true);
+    });
+    expect(screen.getByTestId('resolved-theme')).toHaveTextContent('dark');
+
+    rerender(<ThemeHarness theme="light" />);
+    expect(screen.getByTestId('resolved-theme')).toHaveTextContent('light');
+    expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
+      'content',
+      'light',
+    );
+
+    rerender(<ThemeHarness theme="dark" />);
+    expect(screen.getByTestId('resolved-theme')).toHaveTextContent('dark');
+    expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
+      'content',
+      'dark',
+    );
   });
 });

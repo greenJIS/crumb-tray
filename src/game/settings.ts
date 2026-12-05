@@ -1,4 +1,6 @@
 export type PlacementMode = 'double' | 'long' | 'both';
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type GraphicsQuality = 'high' | 'low';
 
 export interface Settings {
   placementMode: PlacementMode;
@@ -7,6 +9,8 @@ export interface Settings {
   showConflicts: boolean;
   showTimer: boolean;
   colourblindPatterns: boolean;
+  theme: ThemeMode;
+  graphicsQuality: GraphicsQuality;
   sound: boolean;
   volume: number;
   vibration: boolean;
@@ -19,6 +23,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showConflicts: true,
   showTimer: true,
   colourblindPatterns: true,
+  theme: 'system',
+  graphicsQuality: 'high',
   sound: true,
   volume: 60,
   vibration: true,

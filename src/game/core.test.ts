@@ -152,6 +152,8 @@ describe('DEFAULT_SETTINGS', () => {
       showConflicts: true,
       showTimer: true,
       colourblindPatterns: true,
+      theme: 'system',
+      graphicsQuality: 'high',
       sound: true,
       volume: 60,
       vibration: true,
