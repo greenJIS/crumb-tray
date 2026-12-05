@@ -18,9 +18,9 @@ export interface TrayViewControlsProps {
 }
 
 const BUTTON_BASE =
-  'min-h-11 min-w-11 rounded-lg border border-cocoa/25 px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50';
-const BUTTON_DEFAULT = `${BUTTON_BASE} text-cocoa hover:bg-cocoa/10`;
-const BUTTON_PRESSED = `${BUTTON_BASE} bg-cocoa text-cream shadow-xs`;
+  'min-h-11 min-w-11 rounded-lg border border-ink/25 px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-50';
+const BUTTON_DEFAULT = `${BUTTON_BASE} text-ink hover:bg-ink/10`;
+const BUTTON_PRESSED = `${BUTTON_BASE} bg-ink text-surface shadow-xs`;
 
 export function TrayViewControls({
   zoom,
@@ -97,7 +97,7 @@ export function TrayViewControls({
       </div>
       <output
         aria-live="polite"
-        className="text-xs font-semibold text-cocoa tabular-nums"
+        className="text-xs font-semibold text-ink tabular-nums"
       >
         {`${Math.round(zoom * 100)}%`}
       </output>

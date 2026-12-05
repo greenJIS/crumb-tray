@@ -31,16 +31,16 @@ export function HomeScreen({
   const showOffer = !seen && !canContinue;
 
   return (
-    <main className="min-h-full bg-cream text-cocoa">
+    <main className="min-h-full bg-surface text-ink">
       <div className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-6">
         <header className="flex items-center justify-between gap-4">
-          <h1 className="text-3xl font-bold tracking-tight text-cocoa">
+          <h1 className="text-3xl font-bold tracking-tight text-ink">
             Crumb Tray
           </h1>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="min-h-11 min-w-11 rounded-xl border border-ink/25 px-4 text-sm font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
           >
             Settings
           </button>
@@ -49,7 +49,7 @@ export function HomeScreen({
         {loading && (
           <p
             role="status"
-            className="rounded-xl border border-crust/40 bg-crust/15 px-4 py-3 text-sm font-semibold text-cocoa"
+            className="rounded-xl border border-accent/40 bg-accent/15 px-4 py-3 text-sm font-semibold text-ink"
           >
             Loading puzzle...
           </p>
@@ -58,7 +58,7 @@ export function HomeScreen({
         {error !== null && (
           <p
             role="alert"
-            className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+            className="rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm font-medium text-danger-text"
           >
             {error}
           </p>
@@ -67,17 +67,17 @@ export function HomeScreen({
         {canContinue && (
           <section
             aria-label="Continue saved game"
-            className="flex flex-col gap-3 rounded-2xl border-2 border-crust bg-crust/15 p-4"
+            className="flex flex-col gap-3 rounded-2xl border-2 border-accent bg-accent/15 p-4"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-base font-bold text-cocoa">
+              <span className="text-base font-bold text-ink">
                 {TIER_LABELS[game.tier]}
               </span>
-              <span className="rounded-full bg-cocoa/10 px-2.5 py-0.5 text-xs font-semibold text-cocoa">
+              <span className="rounded-full bg-ink/10 px-2.5 py-0.5 text-xs font-semibold text-ink">
                 {game.puzzle.size}x{game.puzzle.size}
               </span>
             </div>
-            <div className="flex items-center justify-between text-sm text-cocoa/85 tabular-nums">
+            <div className="flex items-center justify-between text-sm text-ink/85 tabular-nums">
               <span>{formatTime(game.elapsedMs)}</span>
               <span>
                 Lives: {game.lives} of {START_LIVES}
@@ -87,7 +87,7 @@ export function HomeScreen({
               type="button"
               disabled={loading}
               onClick={resume}
-              className="min-h-11 min-w-11 rounded-xl bg-crust px-4 text-sm font-bold text-cocoa-deep transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-11 min-w-11 rounded-xl bg-accent px-4 text-sm font-bold text-ink-deep transition-colors hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-60"
             >
               Continue
             </button>
@@ -97,16 +97,16 @@ export function HomeScreen({
         {showOffer && (
           <section
             aria-labelledby="tutorial-offer-heading"
-            className="flex flex-col gap-3 rounded-2xl border-2 border-crust bg-crust/15 p-4"
+            className="flex flex-col gap-3 rounded-2xl border-2 border-accent bg-accent/15 p-4"
           >
             <div className="flex flex-col gap-1">
               <h2
                 id="tutorial-offer-heading"
-                className="text-base font-bold text-cocoa"
+                className="text-base font-bold text-ink"
               >
                 New to Crumb Tray?
               </h2>
-              <p className="text-sm text-cocoa/85">
+              <p className="text-sm text-ink/85">
                 Learn cookies, crumbs, and the no-touch rule in a quick
                 walkthrough.
               </p>
@@ -115,14 +115,14 @@ export function HomeScreen({
               <button
                 type="button"
                 onClick={onStartTutorial}
-                className="min-h-11 min-w-11 rounded-xl bg-crust px-4 text-sm font-bold text-cocoa-deep transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="min-h-11 min-w-11 rounded-xl bg-accent px-4 text-sm font-bold text-ink-deep transition-colors hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
               >
                 Start
               </button>
               <button
                 type="button"
                 onClick={markSeen}
-                className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="min-h-11 min-w-11 rounded-xl border border-ink/25 px-4 text-sm font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
               >
                 Not now
               </button>
@@ -139,17 +139,17 @@ export function HomeScreen({
                 type="button"
                 disabled={loading}
                 onClick={() => void start(tier)}
-                className="flex min-h-11 min-w-11 items-center justify-between gap-3 rounded-2xl border border-cocoa/20 bg-cream px-4 py-3 text-left shadow-xs transition-colors hover:bg-cocoa/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-11 min-w-11 items-center justify-between gap-3 rounded-2xl border border-ink/20 bg-surface px-4 py-3 text-left shadow-xs transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <div className="flex flex-col">
-                  <span className="text-base font-bold text-cocoa">
+                  <span className="text-base font-bold text-ink">
                     {TIER_LABELS[tier]}
                   </span>
-                  <span className="text-xs text-cocoa/75">
+                  <span className="text-xs text-ink/75">
                     {sizeRangeText(tier)}
                   </span>
                 </div>
-                <div className="flex flex-col items-end text-xs text-cocoa/85 tabular-nums">
+                <div className="flex flex-col items-end text-xs text-ink/85 tabular-nums">
                   <span>Solved: {tierStats.solved}</span>
                   <span>
                     Best:{' '}

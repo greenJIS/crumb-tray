@@ -5,10 +5,17 @@ import { compositeHex, contrastRatio, readTokens } from './contrast.ts';
 
 const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
 const tokens = readTokens(css);
+const themeTokens = readTokens(css, 'theme');
 
 function token(name: string): string {
   const value = tokens[name];
   expect(value, `missing token --color-${name}`).toMatch(/^#[0-9a-f]{6}$/i);
+  return value;
+}
+
+function themeToken(name: string): string {
+  const value = themeTokens[name];
+  expect(value, `missing token --theme-${name}`).toMatch(/^#[0-9a-f]{6}$/i);
   return value;
 }
 
@@ -73,4 +80,29 @@ describe('theme contrast', () => {
       ).toBeGreaterThanOrEqual(3);
     }
   });
+
+  for (const mode of ['light', 'dark'] as const) {
+    it(`meets UI contrast ratios in ${mode} theme`, () => {
+      const surface = themeToken(`surface-${mode}`);
+      const ink = themeToken(`ink-${mode}`);
+      const inkDeep = themeToken(`ink-deep-${mode}`);
+      const accent = themeToken(`accent-${mode}`);
+      const uiFocus = themeToken(`ui-focus-${mode}`);
+      const dangerBg = themeToken(`danger-bg-${mode}`);
+      const dangerText = themeToken(`danger-text-${mode}`);
+      const heart = themeToken(`heart-${mode}`);
+
+      expect(contrastRatio(ink, surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(inkDeep, accent)).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(compositeHex(ink, surface, 0.75), surface),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(ink, compositeHex(accent, surface, 0.15)),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(dangerText, dangerBg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(uiFocus, surface)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(heart, surface)).toBeGreaterThanOrEqual(3);
+    });
+  }
 });

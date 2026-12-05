@@ -15,7 +15,7 @@ export function ActionToggle({ mode, onChange }: ActionToggleProps) {
     <div
       role="radiogroup"
       aria-label="Action mode"
-      className="inline-flex rounded-lg bg-cocoa/10 p-1"
+      className="inline-flex rounded-lg bg-ink/10 p-1"
     >
       {MODES.map((item) => {
         const active = mode === item.value;
@@ -26,10 +26,10 @@ export function ActionToggle({ mode, onChange }: ActionToggleProps) {
             role="radio"
             aria-checked={active}
             onClick={() => onChange(item.value)}
-            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+            className={`min-h-11 min-w-11 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus ${
               active
-                ? 'bg-cocoa text-cream shadow-xs'
-                : 'text-cocoa hover:bg-cocoa/10'
+                ? 'bg-ink text-surface shadow-xs'
+                : 'text-ink hover:bg-ink/10'
             }`}
           >
             {item.label}

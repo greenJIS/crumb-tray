@@ -98,16 +98,16 @@ export function Modal({ title, onClose, children }: ModalProps) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-cocoa/45 p-4">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-cocoa-deep/55 p-4">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border-2 border-cocoa/20 bg-cream p-6 text-cocoa shadow-xl focus:outline-none"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border-2 border-ink/20 bg-surface p-6 text-ink shadow-xl focus:outline-none"
       >
-        <h2 id={titleId} className="text-xl font-bold text-cocoa">
+        <h2 id={titleId} className="text-xl font-bold text-ink">
           {title}
         </h2>
         <div className="mt-4">{children}</div>

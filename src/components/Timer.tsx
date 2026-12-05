@@ -15,7 +15,7 @@ export function Timer({ ms }: TimerProps) {
   return (
     <span
       aria-label={`Elapsed time ${formatted}`}
-      className="font-mono text-sm font-semibold text-cocoa tabular-nums"
+      className="font-mono text-sm font-semibold text-ink tabular-nums"
     >
       {formatted}
     </span>

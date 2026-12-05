@@ -19,9 +19,7 @@ export function Hearts({ lives, max }: HeartsProps) {
             data-filled={filled ? 'true' : 'false'}
             viewBox="0 0 24 24"
             className={`size-5 ${
-              filled
-                ? 'fill-rose-500 text-rose-500'
-                : 'fill-transparent text-cocoa/30'
+              filled ? 'fill-heart text-heart' : 'fill-transparent text-ink/30'
             }`}
             stroke="currentColor"
             strokeWidth={2}

@@ -42,16 +42,16 @@ export function TutorialScreen({ onExit }: { onExit: () => void }) {
   const hintCells = step.allow !== null ? [step.allow.cell] : EMPTY_CELLS;
 
   return (
-    <main className="min-h-full bg-cream text-cocoa">
+    <main className="min-h-full bg-surface text-ink">
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-4">
         <header className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-cocoa">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">
             How to Play
           </h1>
           <button
             type="button"
             onClick={handleFinish}
-            className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="min-h-11 min-w-11 rounded-xl border border-ink/25 px-4 text-sm font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
           >
             Skip
           </button>
@@ -59,7 +59,7 @@ export function TutorialScreen({ onExit }: { onExit: () => void }) {
 
         <p
           role="status"
-          className="rounded-xl border border-crust/40 bg-crust/15 px-4 py-3 text-sm font-medium text-cocoa"
+          className="rounded-xl border border-accent/40 bg-accent/15 px-4 py-3 text-sm font-medium text-ink"
         >
           {message ?? step.text}
         </p>
@@ -83,7 +83,7 @@ export function TutorialScreen({ onExit }: { onExit: () => void }) {
           <button
             type="button"
             onClick={handleFinish}
-            className="min-h-11 min-w-11 rounded-xl bg-crust px-4 text-sm font-bold text-cocoa-deep transition-colors hover:bg-crust/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="min-h-11 min-w-11 rounded-xl bg-accent px-4 text-sm font-bold text-ink-deep transition-colors hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
           >
             Done
           </button>

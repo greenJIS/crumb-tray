@@ -23,6 +23,78 @@
   --color-region-13: #e8c24a;
   --color-region-14: #8fd3f0;
   --color-region-15: #e8e0e4;
+  --color-surface: var(--theme-surface);
+  --color-ink: var(--theme-ink);
+  --color-ink-deep: var(--theme-ink-deep);
+  --color-accent: var(--theme-accent);
+  --color-ui-focus: var(--theme-ui-focus);
+  --color-danger-bg: var(--theme-danger-bg);
+  --color-danger-border: var(--theme-danger-border);
+  --color-danger-text: var(--theme-danger-text);
+  --color-heart: var(--theme-heart);
+}
+
+:root {
+  color-scheme: light dark;
+
+  --theme-surface-light: #fbf3e4;
+  --theme-surface-dark: #1d140e;
+  --theme-ink-light: #5a3a1a;
+  --theme-ink-dark: #f4e8d8;
+  --theme-ink-deep-light: #3d2410;
+  --theme-ink-deep-dark: #26160a;
+  --theme-accent-light: #d99a4e;
+  --theme-accent-dark: #e2a256;
+  --theme-ui-focus-light: #1e40af;
+  --theme-ui-focus-dark: #93c5fd;
+  --theme-danger-bg-light: #fff1f2;
+  --theme-danger-bg-dark: #3b1219;
+  --theme-danger-border-light: #fda4af;
+  --theme-danger-border-dark: #9f1239;
+  --theme-danger-text-light: #9f1239;
+  --theme-danger-text-dark: #fecdd3;
+  --theme-heart-light: #f43f5e;
+  --theme-heart-dark: #fb7185;
+
+  --theme-surface: light-dark(
+    var(--theme-surface-light),
+    var(--theme-surface-dark)
+  );
+  --theme-ink: light-dark(var(--theme-ink-light), var(--theme-ink-dark));
+  --theme-ink-deep: light-dark(
+    var(--theme-ink-deep-light),
+    var(--theme-ink-deep-dark)
+  );
+  --theme-accent: light-dark(
+    var(--theme-accent-light),
+    var(--theme-accent-dark)
+  );
+  --theme-ui-focus: light-dark(
+    var(--theme-ui-focus-light),
+    var(--theme-ui-focus-dark)
+  );
+  --theme-danger-bg: light-dark(
+    var(--theme-danger-bg-light),
+    var(--theme-danger-bg-dark)
+  );
+  --theme-danger-border: light-dark(
+    var(--theme-danger-border-light),
+    var(--theme-danger-border-dark)
+  );
+  --theme-danger-text: light-dark(
+    var(--theme-danger-text-light),
+    var(--theme-danger-text-dark)
+  );
+  --theme-heart: light-dark(var(--theme-heart-light), var(--theme-heart-dark));
+
+  accent-color: var(--theme-ink);
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
 }
 
 @utility pattern-thin {
@@ -117,4 +189,6 @@ html,
 body,
 #root {
   height: 100%;
+  background-color: var(--theme-surface);
+  color: var(--theme-ink);
 }

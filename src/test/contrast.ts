@@ -36,9 +36,15 @@ export function compositeHex(fg: string, bg: string, alpha: number): string {
   return `#${blend(fr, br)}${blend(fgG, bgG)}${blend(fb, bb)}`;
 }
 
-export function readTokens(css: string): Record<string, string> {
+export function readTokens(
+  css: string,
+  prefix = 'color',
+): Record<string, string> {
   const tokens: Record<string, string> = {};
-  const pattern = /--color-([a-z0-9-]+)\s*:\s*(#[0-9a-f]{6})\b/gi;
+  const pattern = new RegExp(
+    `--${prefix}-([a-z0-9-]+)\\s*:\\s*(#[0-9a-f]{6})\\b`,
+    'gi',
+  );
   for (const match of css.matchAll(pattern)) {
     const [, name, hex] = match;
     if (name && hex) {
