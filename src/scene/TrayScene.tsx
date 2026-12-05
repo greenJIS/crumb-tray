@@ -15,7 +15,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { GraphicsQuality } from '../game/settings.ts';
 import type { CellState, GameStatus } from '../game/types.ts';
+import type { ResolvedTheme } from '../lib/theme.ts';
 import { cameraFit } from './model/cameraFit.ts';
 import {
   CRUMB_STAGGER_MS,
@@ -74,6 +76,8 @@ interface SceneContentProps {
   readonly size: number;
   readonly status: GameStatus;
   readonly reducedMotion: boolean;
+  readonly theme: ResolvedTheme;
+  readonly quality: GraphicsQuality;
   readonly sceneKey: string;
   readonly seed: number;
   readonly canvasW: number;
@@ -81,6 +85,7 @@ interface SceneContentProps {
   readonly onFirstFrame: () => void;
   readonly onFailure: (reason: 'lost' | 'error') => void;
   readonly onRestored: () => void;
+  readonly onLowFps?: () => void;
 }
 
 function SceneContent({
@@ -89,6 +94,8 @@ function SceneContent({
   size,
   status,
   reducedMotion,
+  theme,
+  quality,
   sceneKey,
   seed,
   canvasW,
@@ -96,6 +103,7 @@ function SceneContent({
   onFirstFrame,
   onFailure,
   onRestored,
+  onLowFps,
 }: SceneContentProps) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
@@ -130,7 +138,11 @@ function SceneContent({
     callbacksRef.current.onFailure('error');
   }, []);
 
-  const { begin, clear } = useSceneFrames(handleFrameError);
+  const { begin, clear } = useSceneFrames(
+    handleFrameError,
+    quality === 'high',
+    onLowFps,
+  );
 
   useEffect(() => {
     const w = canvasW > 0 ? canvasW : r3fSize.width;
@@ -301,23 +313,48 @@ function SceneContent({
     invalidate,
   ]);
 
+  useEffect(() => {
+    invalidate();
+  }, [theme, quality, invalidate]);
+
+  const isDark = theme === 'dark';
+  const lowQuality = quality === 'low';
+
   return (
     <>
-      <ambientLight intensity={1.8} color="#fff9f0" />
-      <hemisphereLight args={['#fffdf7', '#b98b60', 0.6]} />
-      <directionalLight position={[6, 12, 8]} intensity={1.6} color="#fff5e4" />
-      <directionalLight
-        position={[-6, 8, -5]}
-        intensity={0.45}
-        color="#ffebd6"
+      <ambientLight
+        intensity={(isDark ? 1.35 : 1.8) + (lowQuality ? 0.3 : 0)}
+        color={isDark ? '#ffe8cc' : '#fff9f0'}
       />
+      {!lowQuality && (
+        <hemisphereLight
+          args={[
+            isDark ? '#ffe6c8' : '#fffdf7',
+            isDark ? '#5c3a1e' : '#b98b60',
+            isDark ? 0.45 : 0.6,
+          ]}
+        />
+      )}
+      <directionalLight
+        position={[6, 12, 8]}
+        intensity={isDark ? 1.25 : 1.6}
+        color={isDark ? '#ffd9b0' : '#fff5e4'}
+      />
+      {!lowQuality && (
+        <directionalLight
+          position={[-6, 8, -5]}
+          intensity={isDark ? 0.35 : 0.45}
+          color={isDark ? '#e8c6a0' : '#ffebd6'}
+        />
+      )}
 
-      <Tray size={size} />
+      <Tray size={size} theme={theme} />
       <Dough regions={regions} size={size} />
       <Cookie
         cells={cells}
         size={size}
         reducedMotion={reducedMotion}
+        quality={quality}
         sceneKey={sceneKey}
         animRef={animRef}
         onError={handleFrameError}
@@ -327,6 +364,7 @@ function SceneContent({
         size={size}
         seed={seed}
         reducedMotion={reducedMotion}
+        quality={quality}
         sceneKey={sceneKey}
         animRef={animRef}
         onError={handleFrameError}
@@ -334,6 +372,7 @@ function SceneContent({
       <Sprinkles
         status={status}
         reducedMotion={reducedMotion}
+        quality={quality}
         sceneKey={sceneKey}
         animRef={animRef}
         onError={handleFrameError}
@@ -348,12 +387,15 @@ const TrayScene = memo(function TrayScene({
   size,
   status,
   reducedMotion,
+  theme = 'light',
+  quality = 'high',
   sceneKey,
   seed,
   hidden,
   onFirstFrame,
   onFailure,
   onRestored,
+  onLowFps,
 }: TrayScenePropsShape) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [canvasSize, setCanvasSize] = useState<CanvasSize>({
@@ -422,7 +464,7 @@ const TrayScene = memo(function TrayScene({
     >
       <Canvas
         frameloop="demand"
-        dpr={CANVAS_DPR}
+        dpr={quality === 'low' ? 1 : CANVAS_DPR}
         orthographic
         gl={GL_CONFIG}
         style={CANVAS_STYLE}
@@ -435,6 +477,8 @@ const TrayScene = memo(function TrayScene({
           size={size}
           status={status}
           reducedMotion={reducedMotion}
+          theme={theme}
+          quality={quality}
           sceneKey={sceneKey}
           seed={seed}
           canvasW={canvasSize.width}
@@ -442,6 +486,7 @@ const TrayScene = memo(function TrayScene({
           onFirstFrame={onFirstFrame}
           onFailure={onFailure}
           onRestored={onRestored}
+          onLowFps={onLowFps}
         />
       </Canvas>
     </div>

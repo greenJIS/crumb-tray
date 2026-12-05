@@ -31,6 +31,11 @@ export function getTraySceneRenderCount(): number {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
+export function getLatestTraySceneProps(): TrayScenePropsShape | null {
+  return stubState.latestProps;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
 export function setTraySceneThrow(shouldThrow: boolean): void {
   stubState.shouldThrowOnRender = shouldThrow;
 }
@@ -48,6 +53,11 @@ export function triggerFailure(reason: 'lost' | 'error'): void {
 // eslint-disable-next-line react-refresh/only-export-components
 export function triggerRestored(): void {
   stubState.latestProps?.onRestored();
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function triggerLowFps(): void {
+  stubState.latestProps?.onLowFps?.();
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

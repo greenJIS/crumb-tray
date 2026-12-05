@@ -1,5 +1,5 @@
 import { useThree } from '@react-three/fiber';
-import { useLayoutEffect, useRef } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { REGION_HEX } from '../../components/regionStyles.ts';
 import { regionEdges } from '../../game/core.ts';
@@ -35,7 +35,7 @@ const RIDGE_MAT = new THREE.MeshStandardMaterial({
 const SCRATCH_OBJ = new THREE.Object3D();
 const SCRATCH_COLOR = new THREE.Color();
 
-export function Dough({ regions, size }: DoughProps) {
+export const Dough = memo(function Dough({ regions, size }: DoughProps) {
   const tilesRef = useRef<THREE.InstancedMesh | null>(null);
   const ridgesRef = useRef<THREE.InstancedMesh | null>(null);
   const invalidate = useThree((s) => s.invalidate);
@@ -117,4 +117,4 @@ export function Dough({ regions, size }: DoughProps) {
       />
     </group>
   );
-}
+});

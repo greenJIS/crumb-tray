@@ -1,8 +1,12 @@
+import { useThree } from '@react-three/fiber';
+import { memo, useLayoutEffect } from 'react';
 import * as THREE from 'three';
+import type { ResolvedTheme } from '../../lib/theme.ts';
 import { CELL, RIM, TRAY_THICKNESS } from '../model/constants.ts';
 
 export interface TrayProps {
   readonly size: number;
+  readonly theme?: ResolvedTheme;
 }
 
 const TRAY_UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -19,11 +23,27 @@ const TRAY_RIM_MAT = new THREE.MeshStandardMaterial({
   metalness: 0.08,
 });
 
+const TRAY_COLORS: Record<
+  ResolvedTheme,
+  { readonly base: string; readonly rim: string }
+> = {
+  light: { base: '#6b4423', rim: '#8f5d32' },
+  dark: { base: '#4a2d16', rim: '#684020' },
+};
+
 const RIM_COVERAGE = 0.92;
 const RIM_LIP_ABOVE_TRAY = 0.07;
 const DOUGH_DEPTH = 0.05;
 
-export function Tray({ size }: TrayProps) {
+export const Tray = memo(function Tray({ size, theme = 'light' }: TrayProps) {
+  const invalidate = useThree((s) => s.invalidate);
+
+  useLayoutEffect(() => {
+    const palette = TRAY_COLORS[theme];
+    TRAY_BASE_MAT.color.set(palette.base);
+    TRAY_RIM_MAT.color.set(palette.rim);
+    invalidate();
+  }, [theme, invalidate]);
   const gridSpan = size * CELL;
   const rimWidth = RIM * RIM_COVERAGE * CELL;
   const outerSpan = gridSpan + 2 * rimWidth;
@@ -74,4 +94,4 @@ export function Tray({ size }: TrayProps) {
       />
     </group>
   );
-}
+});

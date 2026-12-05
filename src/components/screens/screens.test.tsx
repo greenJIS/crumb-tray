@@ -21,11 +21,13 @@ import {
 } from '../../store/tutorialStore.ts';
 import { setMatchMedia, setResizeWidth } from '../../test/setup.ts';
 import {
+  getLatestTraySceneProps,
   getTraySceneRenderCount,
   mockWebgl,
   resetTraySceneStub,
   triggerFailure,
   triggerFirstFrame,
+  triggerLowFps,
   triggerRestored,
 } from '../../test/traySceneStub.tsx';
 import { TUTORIAL_STEPS } from '../../tutorial/steps.ts';
@@ -992,6 +994,48 @@ describe('GameScreen', () => {
       volume: 20,
     });
     expect(hapticSpy).toHaveBeenLastCalledWith('crumb', false);
+  });
+
+  it('forwards resolved theme to TrayScene and updates when theme setting changes', async () => {
+    setMatchMedia(false);
+    useGameStore.setState({ game: easyGame(), view: 'game' });
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+
+    await screen.findByTestId('scene');
+    expect(getLatestTraySceneProps()?.theme).toBe('light');
+
+    act(() => {
+      useSettingsStore.setState({
+        settings: { ...DEFAULT_SETTINGS, theme: 'dark' },
+      });
+    });
+    expect(getLatestTraySceneProps()?.theme).toBe('dark');
+    expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
+      'content',
+      'dark',
+    );
+  });
+
+  it('forwards graphicsQuality and auto-drops from high to low with toast on low FPS', async () => {
+    useGameStore.setState({ game: easyGame(), view: 'game' });
+    render(<GameScreen />);
+    act(() => {
+      setResizeWidth(328);
+    });
+
+    await screen.findByTestId('scene');
+    expect(getLatestTraySceneProps()?.quality).toBe('high');
+
+    act(() => {
+      triggerLowFps();
+    });
+
+    expect(useSettingsStore.getState().settings.graphicsQuality).toBe('low');
+    expect(getLatestTraySceneProps()?.quality).toBe('low');
+    expect(screen.getByText(/switched to low graphics/i)).toBeInTheDocument();
   });
 });
 

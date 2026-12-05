@@ -4,6 +4,7 @@ import { useAnnouncement } from '../../hooks/useAnnouncement.ts';
 import { useGameFeedback } from '../../hooks/useGameFeedback.ts';
 import { useGameKeys } from '../../hooks/useGameKeys.ts';
 import { useReducedMotion } from '../../hooks/useReducedMotion.ts';
+import { useTheme } from '../../hooks/useTheme.ts';
 import { SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
 import { TIER_LABELS } from '../../lib/tierLabels.ts';
 import {
@@ -45,6 +46,7 @@ export function GameScreen() {
   const togglePause = useGameStore((s) => s.togglePause);
   const goHome = useGameStore((s) => s.goHome);
   const settings = useSettingsStore((s) => s.settings);
+  const updateSettings = useSettingsStore((s) => s.update);
 
   const [dragCells, setDragCells] = useState<readonly number[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -58,6 +60,7 @@ export function GameScreen() {
   const [prevPuzzleKey, setPrevPuzzleKey] = useState(puzzleKey);
   const [winDelayDone, setWinDelayDone] = useState(false);
   const reducedMotion = useReducedMotion();
+  const resolvedTheme = useTheme(settings.theme);
   const noticeTimerRef = useRef<number | null>(null);
 
   if (prevPaused !== paused) {
@@ -123,6 +126,12 @@ export function GameScreen() {
     [clearNoticeTimer],
   );
 
+  const handleLowFps = useCallback(() => {
+    if (useSettingsStore.getState().settings.graphicsQuality === 'low') return;
+    updateSettings({ graphicsQuality: 'low' });
+    showNotice('Switched to Low graphics for smoother performance.');
+  }, [updateSettings, showNotice]);
+
   const keysEnabled = game?.status === 'playing' && !paused && !settingsOpen;
   useGameKeys(keysEnabled, showNotice);
   useGameFeedback(game, hint, settings);
@@ -162,23 +171,23 @@ export function GameScreen() {
   };
 
   return (
-    <main className="min-h-full bg-cream text-cocoa">
+    <main className="min-h-full bg-surface text-ink">
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-4">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={goHome}
-            className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-3 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="min-h-11 min-w-11 rounded-xl border border-ink/25 px-3 text-sm font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
           >
             Home
           </button>
-          <span className="text-sm font-bold text-cocoa">
+          <span className="text-sm font-bold text-ink">
             {TIER_LABELS[game.tier]} · #{game.level + 1}
           </span>
           <button
             type="button"
             onClick={handleOpenSettings}
-            className="min-h-11 min-w-11 rounded-xl border border-cocoa/25 px-3 text-sm font-semibold text-cocoa transition-colors hover:bg-cocoa/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="min-h-11 min-w-11 rounded-xl border border-ink/25 px-3 text-sm font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
           >
             Settings
           </button>
@@ -199,7 +208,7 @@ export function GameScreen() {
         {showFallback && (
           <p
             role="status"
-            className="rounded-xl border border-cocoa/20 bg-cocoa/5 px-3 py-2 text-center text-xs font-medium text-cocoa"
+            className="rounded-xl border border-ink/20 bg-ink/5 px-3 py-2 text-center text-xs font-medium text-ink"
           >
             {SCENE_FALLBACK_TEXT}
           </p>
@@ -226,12 +235,15 @@ export function GameScreen() {
                   size={game.puzzle.size}
                   status={game.status}
                   reducedMotion={reducedMotion}
+                  theme={resolvedTheme}
+                  quality={settings.graphicsQuality}
                   sceneKey={sceneKey}
                   seed={seed}
                   hidden={sceneFailed}
                   onFirstFrame={handleFirstFrame}
                   onFailure={handleSceneFailure}
                   onRestored={handleSceneRestored}
+                  onLowFps={handleLowFps}
                 />
               )
             }

@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import {
+  memo,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -7,6 +8,7 @@ import {
   useRef,
 } from 'react';
 import * as THREE from 'three';
+import type { GraphicsQuality } from '../../game/settings.ts';
 import type { CellState } from '../../game/types.ts';
 import { CELL, CRUMB_STAGGER_MS, SETTLE_MS } from '../model/constants.ts';
 import { crumbOffsets } from '../model/scatter.ts';
@@ -18,6 +20,7 @@ export interface CrumbsProps {
   readonly size: number;
   readonly seed: number;
   readonly reducedMotion: boolean;
+  readonly quality?: GraphicsQuality;
   readonly sceneKey: string;
   readonly animRef: RefObject<SceneAnimState>;
   readonly onError: () => void;
@@ -36,6 +39,7 @@ const BASE_CRUMB_CAPACITY = 256 * MAX_CRUMBS_PER_CELL;
 const CRUMB_REST_Y = 0.036;
 
 const CRUMB_GEO = new THREE.DodecahedronGeometry(0.068, 0);
+const CRUMB_GEO_LOW = new THREE.TetrahedronGeometry(0.068, 0);
 const CRUMB_MAT = new THREE.MeshStandardMaterial({
   color: '#ffffff',
   roughness: 0.85,
@@ -53,11 +57,12 @@ function markInstanceColorUpdated(mesh: THREE.InstancedMesh): void {
   }
 }
 
-export function Crumbs({
+export const Crumbs = memo(function Crumbs({
   cells,
   size,
   seed,
   reducedMotion,
+  quality = 'high',
   sceneKey,
   animRef,
   onError,
@@ -106,7 +111,7 @@ export function Crumbs({
       markInstanceColorUpdated(mesh);
     }
     dirtyRef.current = true;
-  }, [entries, reducedMotion, sceneKey, capacity]);
+  }, [entries, reducedMotion, sceneKey, capacity, quality]);
 
   useFrame(() => {
     try {
@@ -201,10 +206,14 @@ export function Crumbs({
 
   return (
     <instancedMesh
-      key={`crumbs-${capacity}`}
+      key={`crumbs-${capacity}-${quality}`}
       ref={meshRef}
-      args={[CRUMB_GEO, CRUMB_MAT, capacity]}
+      args={[
+        quality === 'low' ? CRUMB_GEO_LOW : CRUMB_GEO,
+        CRUMB_MAT,
+        capacity,
+      ]}
       frustumCulled={false}
     />
   );
-}
+});

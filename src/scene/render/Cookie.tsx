@@ -8,6 +8,7 @@ import {
   useRef,
 } from 'react';
 import * as THREE from 'three';
+import type { GraphicsQuality } from '../../game/settings.ts';
 import type { CellState } from '../../game/types.ts';
 import {
   CELL,
@@ -22,6 +23,7 @@ export interface CookieProps {
   readonly cells: readonly CellState[];
   readonly size: number;
   readonly reducedMotion: boolean;
+  readonly quality?: GraphicsQuality;
   readonly sceneKey: string;
   readonly animRef: RefObject<SceneAnimState>;
   readonly onError: () => void;
@@ -40,6 +42,7 @@ const COOKIE_POINTS = [
 ];
 
 const COOKIE_GEO = new THREE.LatheGeometry(COOKIE_POINTS, 28);
+const COOKIE_GEO_LOW = new THREE.LatheGeometry(COOKIE_POINTS, 12);
 const COOKIE_MAT = new THREE.MeshStandardMaterial({
   color: '#d99a4e',
   roughness: 0.72,
@@ -47,9 +50,19 @@ const COOKIE_MAT = new THREE.MeshStandardMaterial({
 });
 
 const EYE_GEO = new THREE.SphereGeometry(0.032, 10, 8);
+const EYE_GEO_LOW = new THREE.SphereGeometry(0.032, 6, 4);
 const MOUTH_GEO = new THREE.TorusGeometry(0.05, 0.013, 8, 16, Math.PI * 0.72);
 MOUTH_GEO.rotateZ(Math.PI + 0.14 * Math.PI);
 MOUTH_GEO.rotateX(-Math.PI / 2 + 0.2);
+const MOUTH_GEO_LOW = new THREE.TorusGeometry(
+  0.05,
+  0.013,
+  4,
+  8,
+  Math.PI * 0.72,
+);
+MOUTH_GEO_LOW.rotateZ(Math.PI + 0.14 * Math.PI);
+MOUTH_GEO_LOW.rotateX(-Math.PI / 2 + 0.2);
 
 const FACE_MAT = new THREE.MeshStandardMaterial({
   color: '#3b220d',
@@ -58,6 +71,7 @@ const FACE_MAT = new THREE.MeshStandardMaterial({
 });
 
 const CHIP_GEO = new THREE.DodecahedronGeometry(0.045, 1);
+const CHIP_GEO_LOW = new THREE.DodecahedronGeometry(0.045, 0);
 const CHIP_MAT = new THREE.MeshStandardMaterial({
   color: '#4a2e14',
   roughness: 0.58,
@@ -163,42 +177,56 @@ function cellXZ(cell: number, size: number): readonly [number, number] {
 interface CookieUnitProps {
   readonly cell: number;
   readonly size: number;
+  readonly lowQuality: boolean;
   readonly setTiltRef: (cell: number, group: THREE.Group | null) => void;
 }
 
 const CookieUnit = memo(function CookieUnit({
   cell,
   size,
+  lowQuality,
   setTiltRef,
 }: CookieUnitProps) {
   const [x, z] = cellXZ(cell, size);
+  const tiltRef = useRef<THREE.Group | null>(null);
+
+  useLayoutEffect(() => {
+    setTiltRef(cell, tiltRef.current);
+    return () => setTiltRef(cell, null);
+  }, [cell, setTiltRef]);
 
   return (
     <group position={[x, 0, z]} dispose={null}>
-      <mesh
-        geometry={SHADOW_GEO}
-        material={SHADOW_MAT}
-        position={[0, 0.004, 0]}
-        dispose={null}
-      />
-      <group ref={(node) => setTiltRef(cell, node)} dispose={null}>
-        <mesh geometry={COOKIE_GEO} material={COOKIE_MAT} dispose={null} />
+      {!lowQuality && (
         <mesh
-          geometry={EYE_GEO}
+          geometry={SHADOW_GEO}
+          material={SHADOW_MAT}
+          position={[0, 0.004, 0]}
+          dispose={null}
+        />
+      )}
+      <group ref={tiltRef} dispose={null}>
+        <mesh
+          geometry={lowQuality ? COOKIE_GEO_LOW : COOKIE_GEO}
+          material={COOKIE_MAT}
+          dispose={null}
+        />
+        <mesh
+          geometry={lowQuality ? EYE_GEO_LOW : EYE_GEO}
           material={FACE_MAT}
           position={[-0.088, 0.326, 0.062]}
           scale={[1, 0.65, 1]}
           dispose={null}
         />
         <mesh
-          geometry={EYE_GEO}
+          geometry={lowQuality ? EYE_GEO_LOW : EYE_GEO}
           material={FACE_MAT}
           position={[0.088, 0.326, 0.062]}
           scale={[1, 0.65, 1]}
           dispose={null}
         />
         <mesh
-          geometry={MOUTH_GEO}
+          geometry={lowQuality ? MOUTH_GEO_LOW : MOUTH_GEO}
           material={FACE_MAT}
           position={[0, 0.322, 0.125]}
           dispose={null}
@@ -208,14 +236,16 @@ const CookieUnit = memo(function CookieUnit({
   );
 });
 
-export function Cookie({
+export const Cookie = memo(function Cookie({
   cells,
   size,
   reducedMotion,
+  quality = 'high',
   sceneKey,
   animRef,
   onError,
 }: CookieProps) {
+  const lowQuality = quality === 'low';
   const groupMapRef = useRef<Map<number, THREE.Group>>(new Map());
   const ghostGroupRef = useRef<THREE.Group | null>(null);
   const ghostTiltRef = useRef<THREE.Group | null>(null);
@@ -245,7 +275,7 @@ export function Cookie({
 
   useLayoutEffect(() => {
     dirtyRef.current = true;
-  }, [cookieCells, size, reducedMotion, sceneKey]);
+  }, [cookieCells, size, reducedMotion, sceneKey, quality]);
 
   const setTiltRef = useMemo(
     () => (cell: number, group: THREE.Group | null) => {
@@ -385,35 +415,42 @@ export function Cookie({
           key={cell}
           cell={cell}
           size={size}
+          lowQuality={lowQuality}
           setTiltRef={setTiltRef}
         />
       ))}
 
       <group ref={ghostGroupRef} visible={false} dispose={null}>
-        <mesh
-          geometry={SHADOW_GEO}
-          material={SHADOW_MAT}
-          position={[0, 0.004, 0]}
-          dispose={null}
-        />
-        <group ref={ghostTiltRef} dispose={null}>
-          <mesh geometry={COOKIE_GEO} material={COOKIE_MAT} dispose={null} />
+        {!lowQuality && (
           <mesh
-            geometry={EYE_GEO}
+            geometry={SHADOW_GEO}
+            material={SHADOW_MAT}
+            position={[0, 0.004, 0]}
+            dispose={null}
+          />
+        )}
+        <group ref={ghostTiltRef} dispose={null}>
+          <mesh
+            geometry={lowQuality ? COOKIE_GEO_LOW : COOKIE_GEO}
+            material={COOKIE_MAT}
+            dispose={null}
+          />
+          <mesh
+            geometry={lowQuality ? EYE_GEO_LOW : EYE_GEO}
             material={FACE_MAT}
             position={[-0.088, 0.326, 0.062]}
             scale={[1, 0.65, 1]}
             dispose={null}
           />
           <mesh
-            geometry={EYE_GEO}
+            geometry={lowQuality ? EYE_GEO_LOW : EYE_GEO}
             material={FACE_MAT}
             position={[0.088, 0.326, 0.062]}
             scale={[1, 0.65, 1]}
             dispose={null}
           />
           <mesh
-            geometry={MOUTH_GEO}
+            geometry={lowQuality ? MOUTH_GEO_LOW : MOUTH_GEO}
             material={FACE_MAT}
             position={[0, 0.322, 0.125]}
             dispose={null}
@@ -439,11 +476,11 @@ export function Cookie({
       </group>
 
       <instancedMesh
-        key={`chips-${chipCapacity}`}
+        key={`chips-${chipCapacity}-${quality}`}
         ref={chipsRef}
-        args={[CHIP_GEO, CHIP_MAT, chipCapacity]}
+        args={[lowQuality ? CHIP_GEO_LOW : CHIP_GEO, CHIP_MAT, chipCapacity]}
         frustumCulled={false}
       />
     </group>
   );
-}
+});

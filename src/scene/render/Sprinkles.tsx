@@ -1,6 +1,13 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  memo,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import * as THREE from 'three';
+import type { GraphicsQuality } from '../../game/settings.ts';
 import type { GameStatus } from '../../game/types.ts';
 import { SPRINKLE_COUNT, SPRINKLE_LIFE_MS } from '../model/constants.ts';
 import { sprinkleState } from '../model/timelines.ts';
@@ -9,6 +16,7 @@ import type { SceneAnimState } from './useSceneFrames.ts';
 export interface SprinklesProps {
   readonly status: GameStatus;
   readonly reducedMotion: boolean;
+  readonly quality?: GraphicsQuality;
   readonly sceneKey: string;
   readonly animRef: RefObject<SceneAnimState>;
   readonly onError: () => void;
@@ -16,6 +24,7 @@ export interface SprinklesProps {
 
 const SPRINKLE_RADIUS = 0.026;
 const SPRINKLE_GEO = new THREE.CapsuleGeometry(SPRINKLE_RADIUS, 0.11, 4, 8);
+const SPRINKLE_GEO_LOW = new THREE.BoxGeometry(0.05, 0.05, 0.14);
 const SPRINKLE_MAT = new THREE.MeshStandardMaterial({
   color: '#ffffff',
   roughness: 0.45,
@@ -37,9 +46,10 @@ const SPRINKLE_PALETTE: readonly THREE.Color[] = [
 
 const SCRATCH_OBJ = new THREE.Object3D();
 
-export function Sprinkles({
+export const Sprinkles = memo(function Sprinkles({
   status,
   reducedMotion,
+  quality = 'high',
   sceneKey,
   animRef,
   onError,
@@ -65,12 +75,12 @@ export function Sprinkles({
     if (mesh.instanceColor) {
       mesh.instanceColor.needsUpdate = true;
     }
-  }, []);
+  }, [quality]);
 
   useLayoutEffect(() => {
     dirtyRef.current = true;
     wasSettledRef.current = false;
-  }, [status, reducedMotion, sceneKey]);
+  }, [status, reducedMotion, sceneKey, quality]);
 
   useFrame(() => {
     try {
@@ -141,9 +151,14 @@ export function Sprinkles({
 
   return (
     <instancedMesh
+      key={`sprinkles-${quality}`}
       ref={meshRef}
-      args={[SPRINKLE_GEO, SPRINKLE_MAT, SPRINKLE_COUNT]}
+      args={[
+        quality === 'low' ? SPRINKLE_GEO_LOW : SPRINKLE_GEO,
+        SPRINKLE_MAT,
+        SPRINKLE_COUNT,
+      ]}
       frustumCulled={false}
     />
   );
-}
+});
