@@ -79,8 +79,10 @@ Layout, portrait phone (360 px wide):
 
 Modals grow from the control that opened them and shrink back. Focus is trapped and returns on close. When opened
 from Home, Settings renders a "Replay tutorial" button at the end of the Play tab (closing Settings and starting the
-tutorial); opened from a game it omits the button. The `Sound` tab exposes `Sound` (switch, default on), `Volume`
-(`0–100` slider, default `60`), and `Vibration` (switch, default on), persisting immediately to `crumbtray:settings:v1`.
+tutorial); opened from a game it omits the button. The `Look` tab exposes `Theme` (`System`, `Light`, `Dark`; default
+`System`) and `Graphics quality` (`High`, `Low`; default `High`), and the `Sound` tab exposes `Sound` (switch, default
+on), `Volume` (`0–100` slider, default `60`), and `Vibration` (switch, default on), persisting immediately to
+`crumbtray:settings:v1`.
 
 ### 2.5 Tutorial
 
