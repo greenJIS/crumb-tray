@@ -358,6 +358,8 @@ describe('SettingsModal', () => {
       showConflicts: false,
       showTimer: false,
       colourblindPatterns: true,
+      theme: 'system',
+      graphicsQuality: 'high',
       sound: true,
       volume: 60,
       vibration: true,
@@ -369,6 +371,8 @@ describe('SettingsModal', () => {
       showConflicts: false,
       showTimer: false,
       colourblindPatterns: true,
+      theme: 'system',
+      graphicsQuality: 'high',
       sound: true,
       volume: 60,
       vibration: true,
@@ -481,5 +485,58 @@ describe('SettingsModal', () => {
       volume: 25,
       vibration: false,
     });
+  });
+
+  it('switches Theme on Look tab and persists it to localStorage', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal onClose={vi.fn()} onReplayTutorial={vi.fn()} />);
+
+    await user.click(screen.getByRole('tab', { name: /look/i }));
+    expect(
+      screen.queryByRole('button', { name: /replay tutorial/i }),
+    ).toBeNull();
+
+    const themeGroup = screen.getByRole('radiogroup', { name: /theme/i });
+    expect(
+      within(themeGroup).getByRole('radio', { name: /system/i }),
+    ).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(
+      within(themeGroup).getByRole('radio', { name: /^dark$/i }),
+    );
+    expect(useSettingsStore.getState().settings.theme).toBe('dark');
+    expect(loadSettings().theme).toBe('dark');
+
+    await user.click(
+      within(themeGroup).getByRole('radio', { name: /^light$/i }),
+    );
+    expect(useSettingsStore.getState().settings.theme).toBe('light');
+    expect(loadSettings().theme).toBe('light');
+  });
+
+  it('switches Graphics quality on Look tab and persists it to localStorage', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole('tab', { name: /look/i }));
+
+    const qualityGroup = screen.getByRole('radiogroup', {
+      name: /graphics quality/i,
+    });
+    expect(
+      within(qualityGroup).getByRole('radio', { name: /^high$/i }),
+    ).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(
+      within(qualityGroup).getByRole('radio', { name: /^low$/i }),
+    );
+    expect(useSettingsStore.getState().settings.graphicsQuality).toBe('low');
+    expect(loadSettings().graphicsQuality).toBe('low');
+
+    await user.click(
+      within(qualityGroup).getByRole('radio', { name: /^high$/i }),
+    );
+    expect(useSettingsStore.getState().settings.graphicsQuality).toBe('high');
+    expect(loadSettings().graphicsQuality).toBe('high');
   });
 });
