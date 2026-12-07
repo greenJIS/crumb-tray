@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAnnouncement } from '../../hooks/useAnnouncement.ts';
 import { useGameFeedback } from '../../hooks/useGameFeedback.ts';
 import { useGameKeys } from '../../hooks/useGameKeys.ts';
+import { useModalPresence } from '../../hooks/useModalPresence.ts';
 import { useTheme } from '../../hooks/useTheme.ts';
 import { TIER_LABELS } from '../../lib/tierLabels.ts';
 import { useGameStore } from '../../store/gameStore.ts';
@@ -77,6 +78,16 @@ export function GameScreen() {
     game,
     hint,
   );
+
+  const winOpen = game !== null && !settingsOpen && game.status === 'won';
+  const failOpen = game !== null && !settingsOpen && game.status === 'failed';
+  const pauseOpen =
+    game !== null && !settingsOpen && game.status === 'playing' && paused;
+
+  const showSettings = useModalPresence(settingsOpen);
+  const showWin = useModalPresence(winOpen);
+  const showFail = useModalPresence(failOpen);
+  const showPause = useModalPresence(pauseOpen);
 
   if (game === null) return null;
 
@@ -199,15 +210,15 @@ export function GameScreen() {
         <span key={announcementId}>{announcementText}</span>
       </div>
 
-      {settingsOpen ? (
-        <SettingsModal onClose={() => setSettingsOpen(false)} />
-      ) : game.status === 'won' ? (
-        <WinModal />
-      ) : game.status === 'failed' ? (
-        <FailModal />
-      ) : paused ? (
-        <PauseModal />
-      ) : null}
+      {showSettings && (
+        <SettingsModal
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+      {showWin && <WinModal open={winOpen} />}
+      {showFail && <FailModal open={failOpen} />}
+      {showPause && <PauseModal open={pauseOpen} />}
     </main>
   );
 }

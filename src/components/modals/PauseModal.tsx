@@ -4,7 +4,11 @@ import { Modal } from '../Modal.tsx';
 
 const NOOP = () => {};
 
-export function PauseModal() {
+export interface PauseModalProps {
+  readonly open?: boolean;
+}
+
+export function PauseModal({ open = true }: PauseModalProps) {
   const loading = useGameStore((s) => s.loading);
   const error = useGameStore((s) => s.error);
   const resume = useGameStore((s) => s.resume);
@@ -35,7 +39,7 @@ export function PauseModal() {
   };
 
   return (
-    <Modal title="Paused" onClose={loading ? NOOP : resume}>
+    <Modal title="Paused" open={open} onClose={loading ? NOOP : resume}>
       <div className="flex flex-col gap-3">
         {error !== null && (
           <p

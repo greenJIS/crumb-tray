@@ -3,7 +3,11 @@ import { Modal } from '../Modal.tsx';
 
 const NOOP = () => {};
 
-export function FailModal() {
+export interface FailModalProps {
+  readonly open?: boolean;
+}
+
+export function FailModal({ open = true }: FailModalProps) {
   const game = useGameStore((s) => s.game);
   const loading = useGameStore((s) => s.loading);
   const error = useGameStore((s) => s.error);
@@ -14,7 +18,7 @@ export function FailModal() {
   if (game === null) return null;
 
   return (
-    <Modal title="Out of Lives" onClose={NOOP}>
+    <Modal title="Out of Lives" open={open} onClose={NOOP}>
       <div className="flex flex-col gap-4">
         <p className="text-sm text-ink/85">
           All three lives are gone. Retry this tray from the start or try a new

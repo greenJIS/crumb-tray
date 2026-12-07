@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type GeneratedPuzzle, generatePuzzle } from '../../engine/index.ts';
 import { DEFAULT_SETTINGS } from '../../game/settings.ts';
+import { setMatchMedia } from '../../test/setup.ts';
 import { emptyStats, recordWin } from '../../game/stats.ts';
 import { easyGame } from '../../game/testing.ts';
 import { START_LIVES } from '../../game/types.ts';
@@ -141,6 +142,100 @@ describe('Modal', () => {
     expect(onEscape).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('renders a blurred backdrop and closes on outside click unless interaction started inside', async () => {
+    const user = userEvent.setup();
+    const onEscape = vi.fn();
+
+    render(<ModalHarness onEscape={onEscape} />);
+    await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+
+    const dialog = screen.getByRole('dialog');
+    const backdrop = dialog.parentElement as HTMLElement;
+    expect(backdrop).toHaveClass('bg-black/55', 'backdrop-blur-sm');
+
+    await user.click(within(dialog).getByRole('button', { name: 'First' }));
+    expect(onEscape).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.mouseDown(dialog);
+    fireEvent.click(backdrop);
+    expect(onEscape).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.click(backdrop);
+    expect(onEscape).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('applies enter and exit animation attributes on open change and restores focus immediately', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    function ControlledHarness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <div>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open animated
+          </button>
+          <Modal title="Animated dialog" open={open} onClose={onClose}>
+            <button type="button">Inner action</button>
+          </Modal>
+        </div>
+      );
+    }
+
+    render(<ControlledHarness />);
+    const opener = screen.getByRole('button', { name: 'Open animated' });
+    opener.focus();
+    await user.click(opener);
+
+    const dialog = screen.getByRole('dialog');
+    const backdrop = dialog.parentElement as HTMLElement;
+    expect(backdrop).toHaveClass('modal-backdrop');
+    expect(backdrop).toHaveAttribute('data-open', 'true');
+    expect(backdrop).toHaveAttribute('aria-hidden', 'false');
+    expect(dialog).toHaveClass('modal-panel');
+    expect(dialog).toHaveAttribute('data-open', 'true');
+    expect(screen.getByRole('button', { name: 'Inner action' })).toHaveFocus();
+  });
+
+  it('switches to exit animation state when open becomes false, restores focus, and ignores Esc', () => {
+    const onClose = vi.fn();
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+
+    const { container, rerender } = render(
+      <Modal title="Animated dialog" open={true} onClose={onClose}>
+        <button type="button">Inner action</button>
+      </Modal>,
+    );
+
+    const backdrop = container.firstElementChild as HTMLElement;
+    const dialog = screen.getByRole('dialog');
+    expect(backdrop).toHaveAttribute('data-open', 'true');
+    expect(dialog).toHaveAttribute('data-open', 'true');
+
+    rerender(
+      <Modal title="Animated dialog" open={false} onClose={onClose}>
+        <button type="button">Inner action</button>
+      </Modal>,
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(backdrop).toHaveAttribute('data-open', 'false');
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop).toHaveClass('pointer-events-none');
+    expect(dialog).toHaveAttribute('data-open', 'false');
+    expect(opener).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    opener.remove();
+  });
 });
 
 describe('WinModal', () => {
@@ -215,6 +310,58 @@ describe('WinModal', () => {
     expect(homeBtn).toBeEnabled();
     await user.click(homeBtn);
     expect(useGameStore.getState().view).toBe('home');
+  });
+
+  it('launches confetti canvas animation on win and skips it under reduced motion', () => {
+    const clearRect = vi.fn();
+    const save = vi.fn();
+    const restore = vi.fn();
+    const translate = vi.fn();
+    const rotate = vi.fn();
+    const fillRect = vi.fn();
+    const beginPath = vi.fn();
+    const arc = vi.fn();
+    const fill = vi.fn();
+
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({
+        clearRect,
+        save,
+        restore,
+        translate,
+        rotate,
+        fillRect,
+        beginPath,
+        arc,
+        fill,
+        setTransform: vi.fn(),
+        globalAlpha: 1,
+        fillStyle: '',
+      } as unknown as CanvasRenderingContext2D);
+
+    let rafId = 0;
+    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame');
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => ++rafId);
+
+    useGameStore.setState({
+      game: { ...easyGame(), elapsedMs: 12_000, status: 'won' },
+      view: 'game',
+    });
+
+    const { container, unmount } = render(<WinModal />);
+    const canvas = container.querySelector('canvas');
+    expect(canvas).not.toBeNull();
+    expect(canvas).toHaveAttribute('aria-hidden', 'true');
+    expect(getContextSpy).toHaveBeenCalledWith('2d');
+    expect(rafId).toBeGreaterThan(0);
+
+    unmount();
+    expect(cancelSpy).toHaveBeenCalled();
+
+    setMatchMedia(true);
+    const { container: reducedContainer } = render(<WinModal />);
+    expect(reducedContainer.querySelector('canvas')).toBeNull();
   });
 });
 

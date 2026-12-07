@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useId, useRef } from 'react';
 
 export interface ModalProps {
   readonly title: string;
+  readonly open?: boolean;
   readonly onClose: () => void;
   readonly children: ReactNode;
 }
@@ -27,16 +28,19 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   );
 }
 
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({ title, open = true, onClose, children }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const pointerStartedInsideRef = useRef(false);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
   useEffect(() => {
+    if (!open) return;
+
     const opener =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -95,17 +99,35 @@ export function Modal({ title, onClose, children }: ModalProps) {
         opener.focus();
       }
     };
-  }, []);
+  }, [open]);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-cocoa-deep/55 p-4">
+    <div
+      data-open={open}
+      aria-hidden={!open}
+      onMouseDown={(event) => {
+        pointerStartedInsideRef.current = event.target !== event.currentTarget;
+      }}
+      onClick={(event) => {
+        const startedInside = pointerStartedInsideRef.current;
+        pointerStartedInsideRef.current = false;
+        if (!open) return;
+        if (!startedInside && event.target === event.currentTarget) {
+          onCloseRef.current();
+        }
+      }}
+      className={`fixed inset-0 z-40 flex items-center justify-center bg-black/55 p-4 modal-backdrop backdrop-blur-sm ${
+        open ? '' : 'pointer-events-none'
+      }`}
+    >
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        data-open={open}
         tabIndex={-1}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border-2 border-ink/20 bg-surface p-6 text-ink shadow-xl focus:outline-none"
+        className="max-h-full w-full max-w-md modal-panel overflow-y-auto rounded-2xl border-2 border-ink/20 bg-surface p-6 text-ink shadow-xl focus:outline-none"
       >
         <h2 id={titleId} className="text-xl font-bold text-ink">
           {title}

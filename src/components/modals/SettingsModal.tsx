@@ -7,6 +7,7 @@ import { useStatsStore } from '../../store/statsStore.ts';
 import { Modal } from '../Modal.tsx';
 
 export interface SettingsModalProps {
+  readonly open?: boolean;
   readonly onClose: () => void;
   readonly onReplayTutorial?: () => void;
 }
@@ -156,6 +157,7 @@ function SwitchRow({
 }
 
 export function SettingsModal({
+  open = true,
   onClose,
   onReplayTutorial,
 }: SettingsModalProps) {
@@ -178,7 +180,7 @@ export function SettingsModal({
   };
 
   return (
-    <Modal title="Settings" onClose={onClose}>
+    <Modal title="Settings" open={open} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <div
           role="tablist"

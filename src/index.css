@@ -285,6 +285,58 @@
   }
 }
 
+@utility modal-backdrop {
+  opacity: 0;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  &[data-open='true'] {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 100ms;
+  }
+}
+
+@utility modal-panel {
+  opacity: 0;
+  transform: translateY(10px) scale(0.95);
+  transition:
+    opacity 160ms ease-in,
+    transform 160ms ease-in;
+
+  &[data-open='true'] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(12px) scale(0.94);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+    transition: opacity 100ms ease-out;
+
+    &[data-open='true'] {
+      transform: none;
+      transition: opacity 100ms ease-out;
+
+      @starting-style {
+        transform: none;
+      }
+    }
+  }
+}
+
 @keyframes cookie-pop {
   from {
     transform: scale(0.65);

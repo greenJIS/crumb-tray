@@ -670,6 +670,32 @@ describe('GameScreen', () => {
       'light',
     );
   });
+
+  it('keeps PauseModal mounted in exiting animation state briefly on resume before unmounting', () => {
+    vi.useFakeTimers();
+    try {
+      useGameStore.setState({ game: easyGame(), view: 'game', paused: true });
+
+      render(<GameScreen />);
+      const dialog = screen.getByRole('dialog', { name: /paused/i });
+      const backdrop = dialog.parentElement as HTMLElement;
+      expect(backdrop).toHaveAttribute('data-open', 'true');
+
+      fireEvent.click(screen.getByRole('button', { name: /resume/i }));
+      expect(useGameStore.getState().paused).toBe(false);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(backdrop).toBeInTheDocument();
+      expect(backdrop).toHaveAttribute('data-open', 'false');
+      expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+
+      act(() => {
+        vi.advanceTimersByTime(180);
+      });
+      expect(backdrop).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('TutorialScreen', () => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TIER_IDS } from '../../engine/index.ts';
 import { START_LIVES } from '../../game/types.ts';
+import { useModalPresence } from '../../hooks/useModalPresence.ts';
 import {
   formatTime,
   sizeRangeText,
@@ -26,6 +27,7 @@ export function HomeScreen({
   const markSeen = useTutorialStore((s) => s.markSeen);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const showSettings = useModalPresence(settingsOpen);
 
   const canContinue = game !== null && game.status === 'playing';
   const showOffer = !seen && !canContinue;
@@ -164,8 +166,9 @@ export function HomeScreen({
         </section>
       </div>
 
-      {settingsOpen && (
+      {showSettings && (
         <SettingsModal
+          open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
           onReplayTutorial={() => {
             setSettingsOpen(false);
