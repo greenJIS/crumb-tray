@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
-import { resetWebglForTests } from '../lib/webgl.ts';
 
 let matchMediaMatches = false;
 const mediaQueryLists = new Set<StubMediaQueryList>();
@@ -191,5 +190,4 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetStubs();
-  resetWebglForTests();
 });

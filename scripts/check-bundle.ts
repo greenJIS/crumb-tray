@@ -1,14 +1,11 @@
 import { Buffer } from 'node:buffer';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const INITIAL_LIMIT_KB = 450;
-const SCENE_ESTIMATE_KB = 250;
-const SCENE_MARKER = 'WebGLRenderer';
-const SCENE_CHUNK_RE = /^TrayScene-.*\.js$/;
 
 const SCRIPT_TAG_RE = /<script\b([^>]*)>/gi;
 const LINK_TAG_RE = /<link\b([^>]*)>/gi;
@@ -94,50 +91,20 @@ function main(): void {
   }
 
   let totalKb = 0;
-  const markerHits: string[] = [];
 
   for (const file of files) {
     const buf = readFileSync(resolve(assetsDir, file));
     totalKb += gzipKb(buf);
-    if (buf.includes(SCENE_MARKER)) {
-      markerHits.push(file);
-    }
   }
 
   console.log(
     `initial JS: ${totalKb.toFixed(2)} kB gzip (${files.join(', ')}) [limit: ${INITIAL_LIMIT_KB} kB]`,
   );
 
-  const sceneFiles = readdirSync(assetsDir).filter((f) =>
-    SCENE_CHUNK_RE.test(f),
-  );
-  if (sceneFiles.length === 0) {
-    console.log('scene chunk: not built yet');
-  } else {
-    for (const sceneFile of sceneFiles) {
-      const sceneKb = gzipKb(readFileSync(resolve(assetsDir, sceneFile)));
-      console.log(
-        `scene chunk (${sceneFile}): ${sceneKb.toFixed(2)} kB gzip [estimate: ${SCENE_ESTIMATE_KB} kB]`,
-      );
-    }
-  }
-
-  const failures: string[] = [];
   if (totalKb > INITIAL_LIMIT_KB) {
-    failures.push(
-      `initial JS ${totalKb.toFixed(2)} kB exceeds ${INITIAL_LIMIT_KB} kB limit`,
+    console.error(
+      `FAIL: initial JS ${totalKb.toFixed(2)} kB exceeds ${INITIAL_LIMIT_KB} kB limit`,
     );
-  }
-  if (markerHits.length > 0) {
-    failures.push(
-      `initial JS contains ${SCENE_MARKER} in: ${markerHits.join(', ')}`,
-    );
-  }
-
-  if (failures.length > 0) {
-    for (const msg of failures) {
-      console.error(`FAIL: ${msg}`);
-    }
     process.exitCode = 1;
   }
 }
