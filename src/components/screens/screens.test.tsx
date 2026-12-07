@@ -5,12 +5,10 @@ import { TIER_IDS } from '../../engine/index.ts';
 import { DEFAULT_SETTINGS } from '../../game/settings.ts';
 import { emptyStats, recordWin } from '../../game/stats.ts';
 import { easyGame, solutionCells, wrongCell } from '../../game/testing.ts';
-import { hintText, NO_HINT_TEXT, SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
+import { hintText, NO_HINT_TEXT } from '../../lib/text.ts';
 import { haptics } from '../../lib/haptics.ts';
 import { sound } from '../../lib/sound.ts';
 import { sizeRangeText, TIER_LABELS } from '../../lib/tierLabels.ts';
-import { isSceneBroken } from '../../lib/webgl.ts';
-import { SPRINKLE_INTRO_MS } from '../../scene/model/constants.ts';
 import { saveGame } from '../../storage/gameStorage.ts';
 import { resetGameStoreForTests, useGameStore } from '../../store/gameStore.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
@@ -19,17 +17,7 @@ import {
   resetTutorialStoreForTests,
   useTutorialStore,
 } from '../../store/tutorialStore.ts';
-import { setMatchMedia, setResizeWidth } from '../../test/setup.ts';
-import {
-  getLatestTraySceneProps,
-  getTraySceneRenderCount,
-  mockWebgl,
-  resetTraySceneStub,
-  triggerFailure,
-  triggerFirstFrame,
-  triggerLowFps,
-  triggerRestored,
-} from '../../test/traySceneStub.tsx';
+import { setMatchMedia } from '../../test/setup.ts';
 import { TUTORIAL_STEPS } from '../../tutorial/steps.ts';
 import { REGION_PATTERN } from '../regionStyles.ts';
 import { GameScreen } from './GameScreen.tsx';
@@ -54,16 +42,9 @@ if (typeof window.PointerEvent === 'undefined') {
   });
 }
 
-vi.mock(
-  '../../scene/TrayScene.tsx',
-  () => import('../../test/traySceneStub.tsx'),
-);
-
 beforeEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
-  resetTraySceneStub();
-  mockWebgl();
   resetGameStoreForTests();
   resetTutorialStoreForTests();
   useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS } });
@@ -442,240 +423,62 @@ describe('GameScreen', () => {
     expect(useGameStore.getState().view).toBe('home');
   });
 
-  it('switches board to overlay after triggerFirstFrame()', async () => {
-    const base = easyGame();
-    const cells = base.cells.slice();
-    cells[0] = 'crumb';
-    useGameStore.setState({
-      game: { ...base, cells },
-      view: 'game',
-      paused: false,
-    });
+  it('renders Two-Mode Stage layout, cookie progress counter, and >=44px action buttons without 3D or zoom', () => {
+    const game = easyGame();
+    useGameStore.setState({ game, view: 'game', paused: false });
 
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
+    const { container } = render(<GameScreen />);
 
-    const grid = screen.getByRole('grid');
-    expect(grid.style.transform).toBe('');
+    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
+    expect(screen.queryByTestId('scene')).toBeNull();
+    expect(container.querySelector('main')).toHaveClass('min-h-dvh');
+
     expect(
-      grid.querySelectorAll('[role="gridcell"] span').length,
-    ).toBeGreaterThan(0);
+      screen.getByText(new RegExp(`0\\s*/\\s*${game.puzzle.size}`)),
+    ).toBeInTheDocument();
+    const levelPill = screen.getByText(
+      `${TIER_LABELS[game.tier]} · #${game.level + 1}`,
+    );
+    expect(levelPill).toBeInTheDocument();
 
-    act(() => {
-      triggerFirstFrame();
-    });
-
-    expect(grid.style.transform).toContain('scaleY(');
-    expect(grid.querySelectorAll('[role="gridcell"] span')).toHaveLength(0);
-  });
-
-  it('returns board to full on resume until the next triggerFirstFrame()', async () => {
-    const user = userEvent.setup();
-    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
-    expect(screen.getByRole('grid').style.transform).toContain('scaleY(');
-
-    await user.click(screen.getByRole('button', { name: /pause/i }));
-    expect(screen.queryByRole('grid')).toBeNull();
-
-    await user.keyboard('{Escape}');
-    const resumedGrid = screen.getByRole('grid');
-    expect(resumedGrid.style.transform).toBe('');
-
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    expect(resumedGrid.style.transform).toBe('');
-
-    act(() => {
-      triggerFirstFrame();
-    });
-    expect(resumedGrid.style.transform).toContain('scaleY(');
-  });
-
-  it('shows fallback on triggerFailure("lost") and restores overlay after triggerRestored() + triggerFirstFrame()', async () => {
-    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
-
+    const homeBtn = screen.getByRole('button', { name: /home/i });
+    const pauseBtn = screen.getByRole('button', { name: /pause/i });
+    const settingsBtn = screen.getByRole('button', { name: /settings/i });
+    const undoBtn = screen.getByRole('button', { name: /undo/i });
+    const hintBtn = screen.getByRole('button', { name: /hint/i });
     const grid = screen.getByRole('grid');
-    expect(grid.style.transform).toContain('scaleY(');
 
-    act(() => {
-      triggerFailure('lost');
-    });
+    expect(homeBtn.parentElement).toHaveClass('flex-wrap');
+    expect(homeBtn.parentElement).toContainElement(levelPill);
+    expect(levelPill.parentElement).toHaveClass('order-last');
 
-    expect(grid.style.transform).toBe('');
-    expect(screen.getByText(SCENE_FALLBACK_TEXT)).toHaveAttribute(
-      'role',
-      'status',
-    );
+    // Portrait reading/tab order: TopBar & Status precede Grid; Dock follows Grid.
+    expect(
+      homeBtn.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      settingsBtn.compareDocumentPosition(grid) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      grid.compareDocumentPosition(undoBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
-    act(() => {
-      triggerRestored();
-    });
+    for (const btn of [homeBtn, pauseBtn, settingsBtn, undoBtn, hintBtn]) {
+      expect(btn).toHaveClass('min-h-11', 'min-w-11');
+    }
 
-    expect(screen.queryByText(SCENE_FALLBACK_TEXT)).toBeNull();
-    expect(grid.style.transform).toBe('');
-
-    act(() => {
-      triggerFirstFrame();
-    });
-    expect(grid.style.transform).toContain('scaleY(');
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(radio).toHaveClass('min-h-11', 'min-w-11');
+    }
   });
 
-  it('marks scene broken on triggerFailure("error") and keeps fallback at remount without mounting stub', async () => {
-    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
-
-    const { unmount } = render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-
-    act(() => {
-      triggerFailure('error');
-    });
-
-    expect(screen.getByText(SCENE_FALLBACK_TEXT)).toHaveAttribute(
-      'role',
-      'status',
-    );
-    expect(isSceneBroken()).toBe(true);
-
-    unmount();
-    resetTraySceneStub();
-
-    render(<GameScreen />);
-    expect(screen.getByText(SCENE_FALLBACK_TEXT)).toHaveAttribute(
-      'role',
-      'status',
-    );
-    act(() => {
-      setResizeWidth(328);
-    });
-    await act(async () => {});
-    expect(screen.queryByTestId('scene')).toBeNull();
-    expect(getTraySceneRenderCount()).toBe(0);
-  });
-
-  it('clears lost-context failure on pause and resume so next triggerFirstFrame() restores overlay', async () => {
-    const user = userEvent.setup();
-    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
-
-    act(() => {
-      triggerFailure('lost');
-    });
-    expect(screen.getByText(SCENE_FALLBACK_TEXT)).toHaveAttribute(
-      'role',
-      'status',
-    );
-
-    await user.click(screen.getByRole('button', { name: /pause/i }));
-    await user.keyboard('{Escape}');
-
-    expect(screen.queryByText(SCENE_FALLBACK_TEXT)).toBeNull();
-    const grid = screen.getByRole('grid');
-    expect(grid.style.transform).toBe('');
-
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
-
-    expect(grid.style.transform).toContain('scaleY(');
-    expect(screen.queryByText(SCENE_FALLBACK_TEXT)).toBeNull();
-  });
-
-  it('never mounts scene and shows full board without fallback when ?flat=1 is set', async () => {
-    window.history.pushState({}, '', '?flat=1');
-    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await act(async () => {});
-
-    expect(screen.queryByTestId('scene')).toBeNull();
-    expect(getTraySceneRenderCount()).toBe(0);
-    expect(screen.queryByText(SCENE_FALLBACK_TEXT)).toBeNull();
-    expect(screen.getByRole('grid').style.transform).toBe('');
-  });
-
-  it('does not re-render TrayScene on game timer ticks', async () => {
-    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
-
-    const beforeTicks = getTraySceneRenderCount();
-    act(() => {
-      useGameStore.getState().tick(1000);
-    });
-    act(() => {
-      useGameStore.getState().tick(1000);
-    });
-    act(() => {
-      useGameStore.getState().tick(1000);
-    });
-
-    expect(getTraySceneRenderCount()).toBe(beforeTicks);
-  });
-
-  it('delays WinModal by SPRINKLE_INTRO_MS when scene is ready and reducedMotion is false', async () => {
+  it('shows WinModal immediately when solving the final cell without any 3D delay timer', () => {
     vi.useFakeTimers();
     const game = easyGame();
     useGameStore.setState({ game, view: 'game', paused: false });
 
     render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(screen.getByTestId('scene')).toBeInTheDocument();
-    act(() => {
-      triggerFirstFrame();
-    });
 
     const cells = screen.getAllByRole('gridcell');
     for (const cellIdx of solutionCells(game.puzzle)) {
@@ -684,80 +487,15 @@ describe('GameScreen', () => {
 
     expect(useGameStore.getState().game?.status).toBe('won');
     expect(
-      screen.queryByRole('heading', { name: 'Puzzle Complete!' }),
-    ).toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(SPRINKLE_INTRO_MS - 1);
-    });
-    expect(
-      screen.queryByRole('heading', { name: 'Puzzle Complete!' }),
-    ).toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(
       screen.getByRole('heading', { name: 'Puzzle Complete!' }),
     ).toBeInTheDocument();
   });
 
-  it('shows WinModal immediately when reducedMotion is true even with scene ready', async () => {
-    setMatchMedia(true);
-    const game = easyGame();
-    useGameStore.setState({ game, view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
-
-    const cells = screen.getAllByRole('gridcell');
-    for (const cellIdx of solutionCells(game.puzzle)) {
-      fireEvent.keyDown(cells[cellIdx], { key: 'Enter' });
-    }
-
-    expect(
-      screen.getByRole('heading', { name: 'Puzzle Complete!' }),
-    ).toBeInTheDocument();
-  });
-
-  it('shows WinModal immediately when ?flat=1 is active', () => {
-    window.history.pushState({}, '', '?flat=1');
-    const game = easyGame();
-    useGameStore.setState({ game, view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-
-    const cells = screen.getAllByRole('gridcell');
-    for (const cellIdx of solutionCells(game.puzzle)) {
-      fireEvent.keyDown(cells[cellIdx], { key: 'Enter' });
-    }
-
-    expect(
-      screen.getByRole('heading', { name: 'Puzzle Complete!' }),
-    ).toBeInTheDocument();
-  });
-
-  it('shows FailModal immediately on last life lost even with scene ready', async () => {
+  it('shows FailModal immediately on last life lost', () => {
     const game = { ...easyGame(), lives: 1 };
     useGameStore.setState({ game, view: 'game', paused: false });
 
     render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
 
     const cells = screen.getAllByRole('gridcell');
     fireEvent.keyDown(cells[wrongCell(game.puzzle, 0)], { key: 'Enter' });
@@ -766,34 +504,6 @@ describe('GameScreen', () => {
     expect(
       screen.getByRole('heading', { name: 'Out of Lives' }),
     ).toBeInTheDocument();
-  });
-
-  it('cancels active Board drag on scene failure and does not paint on release', async () => {
-    const game = easyGame();
-    useGameStore.setState({ game, view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
-
-    const initialCells = useGameStore.getState().game?.cells.slice();
-    const cells = screen.getAllByRole('gridcell');
-
-    fireEvent.pointerDown(cells[0], { pointerId: 1, button: 0 });
-    fireEvent.pointerEnter(cells[1], { pointerId: 1 });
-
-    act(() => {
-      triggerFailure('lost');
-    });
-
-    fireEvent.pointerUp(window, { pointerId: 1, button: 0 });
-
-    expect(useGameStore.getState().game?.cells).toEqual(initialCells);
   });
 
   it('announces cookie, crumb, wrong cookie, and repeated hints in a polite sr-only live region', () => {
@@ -864,6 +574,13 @@ describe('GameScreen', () => {
     if (emptyCell === null) return;
 
     const region = Number(emptyCell.getAttribute('data-region'));
+    expect(emptyCell.className).not.toMatch(/pattern-/);
+
+    act(() => {
+      useSettingsStore.setState({
+        settings: { ...DEFAULT_SETTINGS, colourblindPatterns: true },
+      });
+    });
     expect(emptyCell).toHaveClass(...REGION_PATTERN[region].split(' '));
 
     act(() => {
@@ -872,79 +589,6 @@ describe('GameScreen', () => {
       });
     });
     expect(emptyCell.className).not.toMatch(/pattern-/);
-  });
-
-  it('shows Tray view toolbar only in overlay mode, preserves view across pause and Settings, and resets on puzzle change', async () => {
-    const user = userEvent.setup();
-    const firstGame = easyGame();
-    useGameStore.setState({ game: firstGame, view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-
-    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
-
-    act(() => {
-      triggerFirstFrame();
-    });
-
-    const toolbar = screen.getByRole('group', { name: 'Tray view' });
-    expect(toolbar.querySelector('output')).toHaveTextContent('100%');
-
-    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
-    await user.click(screen.getByRole('button', { name: 'Move' }));
-    expect(toolbar.querySelector('output')).toHaveTextContent('125%');
-    expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-
-    await user.click(screen.getByRole('button', { name: /settings/i }));
-    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
-
-    await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('button', { name: /resume/i }));
-    act(() => {
-      setResizeWidth(328);
-    });
-    await screen.findByTestId('scene');
-    act(() => {
-      triggerFirstFrame();
-    });
-
-    const resumedToolbar = screen.getByRole('group', { name: 'Tray view' });
-    expect(resumedToolbar.querySelector('output')).toHaveTextContent('125%');
-    expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-
-    act(() => {
-      useGameStore.setState({
-        game: { ...firstGame, level: firstGame.level + 1 },
-      });
-    });
-    expect(resumedToolbar.querySelector('output')).toHaveTextContent('100%');
-    expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-  });
-
-  it('never shows Tray view toolbar when ?flat=1 is set', async () => {
-    window.history.pushState({}, '', '?flat=1');
-    useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
-
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-    await act(async () => {});
-
-    expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
   });
 
   it('plays sound and triggers haptics on GameScreen moves while respecting settings and ignoring ticks', () => {
@@ -996,46 +640,35 @@ describe('GameScreen', () => {
     expect(hapticSpy).toHaveBeenLastCalledWith('crumb', false);
   });
 
-  it('forwards resolved theme to TrayScene and updates when theme setting changes', async () => {
+  it('updates meta[name="color-scheme"] when theme setting changes', () => {
     setMatchMedia(false);
     useGameStore.setState({ game: easyGame(), view: 'game' });
     render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
 
-    await screen.findByTestId('scene');
-    expect(getLatestTraySceneProps()?.theme).toBe('light');
+    expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
+      'content',
+      'light',
+    );
 
     act(() => {
       useSettingsStore.setState({
         settings: { ...DEFAULT_SETTINGS, theme: 'dark' },
       });
     });
-    expect(getLatestTraySceneProps()?.theme).toBe('dark');
     expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
       'content',
       'dark',
     );
-  });
-
-  it('forwards graphicsQuality and auto-drops from high to low with toast on low FPS', async () => {
-    useGameStore.setState({ game: easyGame(), view: 'game' });
-    render(<GameScreen />);
-    act(() => {
-      setResizeWidth(328);
-    });
-
-    await screen.findByTestId('scene');
-    expect(getLatestTraySceneProps()?.quality).toBe('high');
 
     act(() => {
-      triggerLowFps();
+      useSettingsStore.setState({
+        settings: { ...DEFAULT_SETTINGS, theme: 'light' },
+      });
     });
-
-    expect(useSettingsStore.getState().settings.graphicsQuality).toBe('low');
-    expect(getLatestTraySceneProps()?.quality).toBe('low');
-    expect(screen.getByText(/switched to low graphics/i)).toBeInTheDocument();
+    expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
+      'content',
+      'light',
+    );
   });
 });
 
@@ -1052,7 +685,7 @@ describe('TutorialScreen', () => {
     const cells = screen.getAllByRole('gridcell');
     expect(cells).toHaveLength(16);
     expect(cells[8]).toHaveAttribute('data-hint', 'true');
-    expect(cells[8]).toHaveClass('ring-cocoa');
+    expect(cells[8]).toHaveClass('ring-focus');
     expect(cells[8]).toHaveAttribute('data-state', 'empty');
 
     const initialLabel = cells[8].getAttribute('aria-label');
@@ -1131,7 +764,7 @@ describe('TutorialScreen', () => {
     expect(useTutorialStore.getState().seen).toBe(false);
   });
 
-  it('shows region patterns in full mode by default and hides them when colourblindPatterns is false', () => {
+  it('hides region patterns by default and shows them when colourblindPatterns is true', () => {
     const { container } = render(<TutorialScreen onExit={vi.fn()} />);
 
     const emptyCell = container.querySelector('[data-state="empty"]');
@@ -1139,14 +772,14 @@ describe('TutorialScreen', () => {
     if (emptyCell === null) return;
 
     const region = Number(emptyCell.getAttribute('data-region'));
-    expect(emptyCell).toHaveClass(...REGION_PATTERN[region].split(' '));
+    expect(emptyCell.className).not.toMatch(/pattern-/);
 
     act(() => {
       useSettingsStore.setState({
-        settings: { ...DEFAULT_SETTINGS, colourblindPatterns: false },
+        settings: { ...DEFAULT_SETTINGS, colourblindPatterns: true },
       });
     });
-    expect(emptyCell.className).not.toMatch(/pattern-/);
+    expect(emptyCell).toHaveClass(...REGION_PATTERN[region].split(' '));
     expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
   });
 

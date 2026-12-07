@@ -1,35 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { levelSeed } from '../../engine/prng.ts';
 import { useAnnouncement } from '../../hooks/useAnnouncement.ts';
 import { useGameFeedback } from '../../hooks/useGameFeedback.ts';
 import { useGameKeys } from '../../hooks/useGameKeys.ts';
-import { useReducedMotion } from '../../hooks/useReducedMotion.ts';
 import { useTheme } from '../../hooks/useTheme.ts';
-import { SCENE_FALLBACK_TEXT } from '../../lib/text.ts';
 import { TIER_LABELS } from '../../lib/tierLabels.ts';
-import {
-  isFlatForced,
-  isSceneBroken,
-  markSceneBroken,
-} from '../../lib/webgl.ts';
-import { SPRINKLE_INTRO_MS } from '../../scene/model/constants.ts';
-import {
-  DEFAULT_TRAY_VIEW,
-  type TrayView,
-} from '../../scene/model/trayView.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
 import { Board } from '../Board.tsx';
 import { HintBar } from '../HintBar.tsx';
-import { Hud } from '../Hud.tsx';
+import { HudDock, HudStatusStrip } from '../Hud.tsx';
 import { FailModal } from '../modals/FailModal.tsx';
 import { PauseModal } from '../modals/PauseModal.tsx';
 import { SettingsModal } from '../modals/SettingsModal.tsx';
 import { WinModal } from '../modals/WinModal.tsx';
-import { SceneLayer } from '../SceneLayer.tsx';
 import { Toast } from '../Toast.tsx';
 
 const NOTICE_DURATION_MS = 2000;
+
+const TOP_BUTTON_CLASS =
+  'min-h-11 min-w-11 rounded-[13px] border border-tray-card-border bg-tray-pill px-3.5 text-sm font-bold text-ink shadow-[0_2px_0_var(--color-tray-pill-shadow)] transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus';
+
+const KEYBOARD_SHORTCUTS: readonly { key: string; label: string }[] = [
+  { key: 'Space', label: 'Crumb' },
+  { key: 'Enter', label: 'Cookie' },
+  { key: 'U', label: 'Undo' },
+  { key: 'H', label: 'Hint' },
+  { key: 'Esc', label: 'Pause' },
+];
 
 export function GameScreen() {
   const game = useGameStore((s) => s.game);
@@ -40,70 +37,17 @@ export function GameScreen() {
   const cookieAt = useGameStore((s) => s.cookieAt);
   const tapCell = useGameStore((s) => s.tapCell);
   const altCell = useGameStore((s) => s.altCell);
-  const paintCells = useGameStore((s) => s.paintCells);
   const applyHint = useGameStore((s) => s.applyHint);
   const closeHint = useGameStore((s) => s.closeHint);
   const togglePause = useGameStore((s) => s.togglePause);
   const goHome = useGameStore((s) => s.goHome);
   const settings = useSettingsStore((s) => s.settings);
-  const updateSettings = useSettingsStore((s) => s.update);
 
-  const [dragCells, setDragCells] = useState<readonly number[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [flatForced] = useState(() => isFlatForced(window.location.search));
-  const [sceneReady, setSceneReady] = useState(false);
-  const [sceneFailed, setSceneFailed] = useState(() => isSceneBroken());
-  const [prevPaused, setPrevPaused] = useState(paused);
-  const puzzleKey = game === null ? '' : `${game.tier}:${game.level}`;
-  const [view, setView] = useState<TrayView>(DEFAULT_TRAY_VIEW);
-  const [prevPuzzleKey, setPrevPuzzleKey] = useState(puzzleKey);
-  const [winDelayDone, setWinDelayDone] = useState(false);
-  const reducedMotion = useReducedMotion();
-  const resolvedTheme = useTheme(settings.theme);
   const noticeTimerRef = useRef<number | null>(null);
 
-  if (prevPaused !== paused) {
-    setPrevPaused(paused);
-    setSceneReady(false);
-    setSceneFailed(isSceneBroken());
-  }
-
-  if (prevPuzzleKey !== puzzleKey) {
-    setPrevPuzzleKey(puzzleKey);
-    setView(DEFAULT_TRAY_VIEW);
-  }
-
-  const delayWin = game?.status === 'won' && sceneReady && !reducedMotion;
-  if (!delayWin && winDelayDone) {
-    setWinDelayDone(false);
-  }
-
-  useEffect(() => {
-    if (!delayWin) return;
-    const timer = window.setTimeout(() => {
-      setWinDelayDone(true);
-    }, SPRINKLE_INTRO_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [delayWin]);
-
-  const handleFirstFrame = useCallback(() => {
-    setSceneReady(true);
-  }, []);
-
-  const handleSceneFailure = useCallback((reason: 'lost' | 'error') => {
-    setSceneFailed(true);
-    setSceneReady(false);
-    if (reason === 'error') {
-      markSceneBroken();
-    }
-  }, []);
-
-  const handleSceneRestored = useCallback(() => {
-    setSceneFailed(false);
-  }, []);
+  useTheme(settings.theme);
 
   const clearNoticeTimer = useCallback(() => {
     if (noticeTimerRef.current !== null) {
@@ -126,12 +70,6 @@ export function GameScreen() {
     [clearNoticeTimer],
   );
 
-  const handleLowFps = useCallback(() => {
-    if (useSettingsStore.getState().settings.graphicsQuality === 'low') return;
-    updateSettings({ graphicsQuality: 'low' });
-    showNotice('Switched to Low graphics for smoother performance.');
-  }, [updateSettings, showNotice]);
-
   const keysEnabled = game?.status === 'playing' && !paused && !settingsOpen;
   useGameKeys(keysEnabled, showNotice);
   useGameFeedback(game, hint, settings);
@@ -141,12 +79,6 @@ export function GameScreen() {
   );
 
   if (game === null) return null;
-
-  const overlay = sceneReady && !paused && !sceneFailed;
-  const sceneKey = `${game.tier}:${game.level}`;
-  const seed = levelSeed(game.tier, game.level);
-  const showFallback = !flatForced && (sceneFailed || isSceneBroken());
-  const showWinModal = game.status === 'won' && (!delayWin || winDelayDone);
 
   const conflictSet = new Set<number>();
   if (
@@ -170,90 +102,95 @@ export function GameScreen() {
     setSettingsOpen(true);
   };
 
+  const levelLabel = `${TIER_LABELS[game.tier]} · #${game.level + 1}`;
+  const stageWidthClass =
+    hint !== null
+      ? 'lg:max-w-[min(520px,max(340px,calc(100dvh-20rem)))]'
+      : 'lg:max-w-[min(520px,max(340px,calc(100dvh-16.5rem)))]';
+
   return (
-    <main className="min-h-full bg-surface text-ink">
-      <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={goHome}
-            className="min-h-11 min-w-11 rounded-xl border border-ink/25 px-3 text-sm font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
-          >
+    <main className="flex min-h-dvh flex-col bg-surface text-ink">
+      <header className="w-full border-tray-card-border bg-tray-card/45 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] lg:border-b lg:px-6 lg:py-2.5">
+        <div className="mx-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-2 lg:max-w-5xl">
+          <button type="button" onClick={goHome} className={TOP_BUTTON_CLASS}>
             Home
           </button>
-          <span className="text-sm font-bold text-ink">
-            {TIER_LABELS[game.tier]} · #{game.level + 1}
-          </span>
-          <button
-            type="button"
-            onClick={handleOpenSettings}
-            className="min-h-11 min-w-11 rounded-xl border border-ink/25 px-3 text-sm font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
-          >
-            Settings
-          </button>
+          <div className="order-last flex w-full justify-center sm:order-0 sm:w-auto">
+            <span className="rounded-full border border-tray-card-border bg-tray-pill px-4 py-1 text-sm font-bold text-ink">
+              {levelLabel}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={togglePause}
+              className={TOP_BUTTON_CLASS}
+            >
+              Pause
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenSettings}
+              className={TOP_BUTTON_CLASS}
+            >
+              Settings
+            </button>
+          </div>
         </div>
+      </header>
 
-        <Hud onNotice={showNotice} />
+      <div className="flex flex-1 flex-col justify-center pt-1.5 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] lg:py-4">
+        <div
+          className={`mx-auto flex w-full max-w-lg flex-col gap-3 [@media(orientation:landscape)_and_(max-height:500px)]:grid [@media(orientation:landscape)_and_(max-height:500px)]:max-w-4xl [@media(orientation:landscape)_and_(max-height:500px)]:grid-cols-[minmax(0,1fr)_280px] [@media(orientation:landscape)_and_(max-height:500px)]:items-center [@media(orientation:landscape)_and_(max-height:500px)]:gap-x-4 [@media(orientation:landscape)_and_(max-height:500px)]:gap-y-2 ${stageWidthClass}`}
+        >
+          <div className="w-full [@media(orientation:landscape)_and_(max-height:500px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:500px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:500px)]:self-end">
+            <HudStatusStrip />
+          </div>
 
-        {hint !== null && !paused && (
-          <HintBar
-            hint={hint}
-            hintsLeft={game.hintsLeft}
-            size={game.puzzle.size}
-            onApply={applyHint}
-            onClose={closeHint}
-          />
-        )}
+          {hint !== null && !paused && (
+            <div className="w-full [@media(orientation:landscape)_and_(max-height:500px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:500px)]:row-start-2">
+              <HintBar
+                hint={hint}
+                hintsLeft={game.hintsLeft}
+                size={game.puzzle.size}
+                onApply={applyHint}
+                onClose={closeHint}
+              />
+            </div>
+          )}
 
-        {showFallback && (
-          <p
-            role="status"
-            className="rounded-xl border border-ink/20 bg-ink/5 px-3 py-2 text-center text-xs font-medium text-ink"
-          >
-            {SCENE_FALLBACK_TEXT}
-          </p>
-        )}
+          <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-16.5rem))] lg:max-w-none [@media(orientation:landscape)_and_(max-height:500px)]:col-start-1 [@media(orientation:landscape)_and_(max-height:500px)]:row-span-3 [@media(orientation:landscape)_and_(max-height:500px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:500px)]:max-w-[calc(100dvh-6rem)]">
+            {!paused && (
+              <Board
+                game={game}
+                hintCells={hint?.cells ?? []}
+                conflictCells={conflictCells}
+                onCrumb={crumbAt}
+                onCookie={cookieAt}
+                placementMode={settings.placementMode}
+                patterned={settings.colourblindPatterns}
+                onTap={tapCell}
+                onAlt={altCell}
+                onNotice={showNotice}
+              />
+            )}
+          </div>
 
-        {!paused && (
-          <Board
-            game={game}
-            hintCells={hint?.cells ?? []}
-            conflictCells={conflictCells}
-            dragCells={dragCells}
-            onCrumb={crumbAt}
-            onCookie={cookieAt}
-            placementMode={settings.placementMode}
-            visuals={overlay ? 'overlay' : 'full'}
-            patterned={settings.colourblindPatterns}
-            view={view}
-            onViewChange={setView}
-            canvas={
-              flatForced ? undefined : (
-                <SceneLayer
-                  cells={game.cells}
-                  regions={game.puzzle.regions}
-                  size={game.puzzle.size}
-                  status={game.status}
-                  reducedMotion={reducedMotion}
-                  theme={resolvedTheme}
-                  quality={settings.graphicsQuality}
-                  sceneKey={sceneKey}
-                  seed={seed}
-                  hidden={sceneFailed}
-                  onFirstFrame={handleFirstFrame}
-                  onFailure={handleSceneFailure}
-                  onRestored={handleSceneRestored}
-                  onLowFps={handleLowFps}
-                />
-              )
-            }
-            onTap={tapCell}
-            onAlt={altCell}
-            onPaint={paintCells}
-            onPreview={setDragCells}
-            onNotice={showNotice}
-          />
-        )}
+          <div className="w-full [@media(orientation:landscape)_and_(max-height:500px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:500px)]:row-start-3 [@media(orientation:landscape)_and_(max-height:500px)]:self-start">
+            <HudDock onNotice={showNotice} />
+          </div>
+
+          <ul className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-medium text-ink/75 lg:flex [@media(max-height:500px)]:hidden">
+            {KEYBOARD_SHORTCUTS.map((item) => (
+              <li key={item.key} className="flex items-center gap-1.5">
+                <kbd className="rounded-md border border-tray-card-border bg-tray-pill px-1.5 py-0.5 font-sans text-[11px] font-bold text-ink shadow-[0_1px_0_var(--color-tray-pill-shadow)]">
+                  {item.key}
+                </kbd>
+                <span>{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       <Toast message={notice} />
@@ -264,7 +201,7 @@ export function GameScreen() {
 
       {settingsOpen ? (
         <SettingsModal onClose={() => setSettingsOpen(false)} />
-      ) : showWinModal ? (
+      ) : game.status === 'won' ? (
         <WinModal />
       ) : game.status === 'failed' ? (
         <FailModal />

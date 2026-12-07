@@ -1,6 +1,5 @@
 import { NOTICE_NEED_DOUBLE_TAP, NOTICE_NEED_HOLD } from '../lib/text.ts';
 import type { PlacementMode } from './settings.ts';
-import type { CellState } from './types.ts';
 
 export const LONG_PRESS_MS = 500;
 export const DOUBLE_TAP_MS = 250;
@@ -8,8 +7,6 @@ export const DOUBLE_TAP_MS = 250;
 export interface GestureOutput {
   onTap(cell: number): void;
   onAlt(cell: number): void;
-  onPaint(cells: readonly number[], add: boolean): void;
-  onPreview(cells: readonly number[]): void;
   onNotice(message: string): void;
 }
 
@@ -19,7 +16,7 @@ export interface Clock {
 }
 
 export interface GestureMachine {
-  down(cell: number, state: CellState): void;
+  down(cell: number): void;
   enter(cell: number): void;
   up(): void;
   cancel(): void;
@@ -27,11 +24,7 @@ export interface GestureMachine {
 
 interface PressState {
   readonly cell: number;
-  readonly add: boolean;
   readonly mode: PlacementMode;
-  readonly visited: number[];
-  readonly visitedSet: Set<number>;
-  dragging: boolean;
   longElapsed: boolean;
   longFired: boolean;
   timerId: number | null;
@@ -45,7 +38,7 @@ interface TapWindow {
 
 /**
  * Creates a pure state machine mapping pointer down/enter/up/cancel events to tap, double-tap,
- * long-press, and drag-paint actions using an injected timer clock.
+ * and long-press actions while cancelling presses that drag onto another cell.
  */
 export function createGestureMachine(
   output: GestureOutput,
@@ -112,12 +105,11 @@ export function createGestureMachine(
       const current = press;
       press = null;
       clearPressTimer(current);
-      output.onPreview([]);
     }
     closeWindow(false);
   }
 
-  function down(cell: number, state: CellState): void {
+  function down(cell: number): void {
     if (press !== null) {
       cancel();
     }
@@ -129,11 +121,7 @@ export function createGestureMachine(
     const mode = getMode();
     const currentPress: PressState = {
       cell,
-      add: state !== 'crumb',
       mode,
-      visited: [cell],
-      visitedSet: new Set([cell]),
-      dragging: false,
       longElapsed: false,
       longFired: false,
       timerId: null,
@@ -141,7 +129,7 @@ export function createGestureMachine(
 
     // In double mode, track LONG_PRESS_MS quietly so up() can show NOTICE_NEED_DOUBLE_TAP.
     currentPress.timerId = clock.setTimeout(() => {
-      if (press !== currentPress || currentPress.dragging) return;
+      if (press !== currentPress) return;
       currentPress.timerId = null;
       currentPress.longElapsed = true;
       if (currentPress.mode === 'long' || currentPress.mode === 'both') {
@@ -154,18 +142,8 @@ export function createGestureMachine(
   }
 
   function enter(cell: number): void {
-    if (press === null || press.longFired) return;
-    if (press.visitedSet.has(cell)) return;
-
-    if (!press.dragging) {
-      press.dragging = true;
-      clearPressTimer(press);
-      closeWindow(true);
-    }
-
-    press.visitedSet.add(cell);
-    press.visited.push(cell);
-    output.onPreview([...press.visited]);
+    if (press === null || press.longFired || cell === press.cell) return;
+    cancel();
   }
 
   function up(): void {
@@ -175,12 +153,6 @@ export function createGestureMachine(
     clearPressTimer(current);
 
     if (current.longFired) {
-      return;
-    }
-
-    if (current.dragging) {
-      output.onPaint([...current.visited], current.add);
-      output.onPreview([]);
       return;
     }
 

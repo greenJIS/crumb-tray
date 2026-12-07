@@ -1,4 +1,5 @@
 import type { TierId } from '../engine/index.ts';
+import { cookiesOf } from '../game/core.ts';
 import { START_LIVES } from '../game/types.ts';
 import { NO_HINT_TEXT } from '../lib/text.ts';
 import { useGameStore } from '../store/gameStore.ts';
@@ -9,6 +10,7 @@ import { Timer } from './Timer.tsx';
 
 export interface HudProps {
   readonly onNotice: (message: string) => void;
+  readonly variant?: 'standalone' | 'stage';
 }
 
 const TIER_LABELS: Record<TierId, string> = {
@@ -19,14 +21,58 @@ const TIER_LABELS: Record<TierId, string> = {
   master: 'Master',
 };
 
-export function Hud({ onNotice }: HudProps) {
+const DOCK_BUTTON_CLASS =
+  'min-h-11 min-w-11 rounded-[14px] border border-tray-card-border bg-tray-pill px-3 text-sm font-bold text-ink shadow-[0_3px_0_var(--color-tray-pill-shadow)] transition-transform active:translate-y-0.5 hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0';
+
+export function HudStatusStrip({
+  showTier = false,
+  levelLabel,
+}: {
+  readonly showTier?: boolean;
+  readonly levelLabel?: string;
+}) {
+  const game = useGameStore((s) => s.game);
+  const showTimer = useSettingsStore((s) => s.settings.showTimer);
+
+  if (game === null) return null;
+
+  const cookiesPlaced = cookiesOf(game).length;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-tray-card-border bg-tray-card px-3 py-1.5 text-sm font-bold text-ink">
+      <div className="flex items-center gap-2">
+        {levelLabel !== undefined ? (
+          <span className="text-sm font-bold text-ink">{levelLabel}</span>
+        ) : (
+          showTier && (
+            <span className="text-sm font-bold text-ink">
+              {TIER_LABELS[game.tier]}
+            </span>
+          )
+        )}
+        <span aria-label={`Cookies: ${cookiesPlaced} of ${game.puzzle.size}`}>
+          {`${cookiesPlaced} / ${game.puzzle.size}`}
+        </span>
+      </div>
+      <Hearts lives={game.lives} max={START_LIVES} />
+      {showTimer && <Timer ms={game.elapsedMs} />}
+    </div>
+  );
+}
+
+export function HudDock({
+  onNotice,
+  showPause = false,
+}: {
+  readonly onNotice: (message: string) => void;
+  readonly showPause?: boolean;
+}) {
   const game = useGameStore((s) => s.game);
   const actionMode = useGameStore((s) => s.actionMode);
   const undo = useGameStore((s) => s.undo);
   const requestHint = useGameStore((s) => s.requestHint);
   const setActionMode = useGameStore((s) => s.setActionMode);
   const togglePause = useGameStore((s) => s.togglePause);
-  const showTimer = useSettingsStore((s) => s.settings.showTimer);
 
   if (game === null) return null;
 
@@ -37,44 +83,58 @@ export function Hud({ onNotice }: HudProps) {
   };
 
   return (
+    <div className="flex flex-wrap items-center gap-2">
+      <ActionToggle mode={actionMode} onChange={setActionMode} />
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={game.history.length === 0}
+          onClick={undo}
+          className={DOCK_BUTTON_CLASS}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          onClick={handleHint}
+          className={DOCK_BUTTON_CLASS}
+        >
+          Hint ({game.hintsLeft})
+        </button>
+        {showPause && (
+          <button
+            type="button"
+            onClick={togglePause}
+            className={DOCK_BUTTON_CLASS}
+          >
+            Pause
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Hud({ onNotice, variant = 'standalone' }: HudProps) {
+  const game = useGameStore((s) => s.game);
+  if (game === null) return null;
+
+  if (variant === 'stage') {
+    return (
+      <>
+        <HudStatusStrip />
+        <HudDock onNotice={onNotice} />
+      </>
+    );
+  }
+
+  return (
     <header
       aria-label="Game status and controls"
       className="flex flex-col gap-2"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-base font-bold text-ink">
-          {TIER_LABELS[game.tier]}
-        </span>
-        <Hearts lives={game.lives} max={START_LIVES} />
-        {showTimer && <Timer ms={game.elapsedMs} />}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ActionToggle mode={actionMode} onChange={setActionMode} />
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={game.history.length === 0}
-            onClick={undo}
-            className="min-h-11 min-w-11 rounded-lg border border-ink/25 px-3 text-sm font-medium text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            onClick={handleHint}
-            className="min-h-11 min-w-11 rounded-lg border border-ink/25 px-3 text-sm font-medium text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
-          >
-            Hint ({game.hintsLeft})
-          </button>
-          <button
-            type="button"
-            onClick={togglePause}
-            className="min-h-11 min-w-11 rounded-lg border border-ink/25 px-3 text-sm font-medium text-ink transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
-          >
-            Pause
-          </button>
-        </div>
-      </div>
+      <HudStatusStrip showTier />
+      <HudDock onNotice={onNotice} showPause />
     </header>
   );
 }

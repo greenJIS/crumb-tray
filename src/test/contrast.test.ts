@@ -61,6 +61,14 @@ describe('theme contrast', () => {
     }
   });
 
+  it('keeps solid var(--color-focus) inset ring throughout hint-pulse keyframes', () => {
+    const blockMatch = /@keyframes\s+hint-pulse\s*\{([\s\S]*?\n\})/.exec(css);
+    expect(blockMatch).not.toBeNull();
+    const block = blockMatch?.[1] ?? '';
+    expect(block).toContain('inset 0 0 0 3px var(--color-focus)');
+    expect(block).toContain('inset 0 0 0 5px var(--color-focus)');
+  });
+
   it('meets at least 3:1 for conflict on each region-0 to region-15', () => {
     const conflict = token('conflict');
     for (const region of REGIONS) {

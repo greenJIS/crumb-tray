@@ -9,11 +9,9 @@ function makeProps(overrides: Partial<CellProps> = {}): CellProps {
     cell: 4,
     state: 'empty',
     region: 2,
-    edges: { top: true, right: false, bottom: false, left: true },
     label: 'row 1, column 5, region 3, empty',
     isHint: false,
     isConflict: false,
-    isDrag: false,
     tabIndex: -1,
     buttonRef: vi.fn(),
     onFocus: vi.fn(),
@@ -23,13 +21,12 @@ function makeProps(overrides: Partial<CellProps> = {}): CellProps {
 }
 
 describe('Cell', () => {
-  it('omits mark spans and region background in overlay mode while keeping semantics and conflict ring', () => {
+  it('renders region background, concentric tile radius, and conflict ring', () => {
     render(
       <Cell
         {...makeProps({
           state: 'cookie',
           isConflict: true,
-          visuals: 'overlay',
         })}
       />,
     );
@@ -40,93 +37,43 @@ describe('Cell', () => {
     expect(cell).toHaveAttribute('data-state', 'cookie');
     expect(cell).toHaveAttribute('data-region', '2');
     expect(cell).toHaveAttribute('data-conflict', 'true');
-    expect(cell.querySelector('span')).toBeNull();
-    expect(cell.className).not.toMatch(/bg-region-/);
-    expect(cell.className).not.toContain('bg-cream');
-    expect(cell).toHaveClass('ring-conflict');
-    expect(cell).toHaveClass('border-t-2', 'border-t-cocoa', 'border-l-2');
+    expect(cell).toHaveClass('bg-region-2', 'rounded-[5px]', 'ring-conflict');
+    expect(cell.className).not.toMatch(/\bborder-[trbl]-/);
+    expect(cell.querySelector('svg')).toBeInTheDocument();
   });
 
-  it('omits crumb and locked spans in overlay mode and keeps hint ring', () => {
+  it('uses 3px corner radius when dense is true', () => {
+    render(<Cell {...makeProps({ dense: true })} />);
+    const cell = screen.getByRole('gridcell');
+    expect(cell).toHaveClass('rounded-[3px]');
+  });
+
+  it('renders crumb dot, red X locked SVG, and pulsing hint ring', () => {
     const { rerender } = render(
       <Cell
         {...makeProps({
           state: 'crumb',
           isHint: true,
-          visuals: 'overlay',
         })}
       />,
     );
 
     const cell = screen.getByRole('gridcell');
-    expect(cell.querySelector('span')).toBeNull();
-    expect(cell).toHaveClass('ring-cocoa');
+    expect(cell.querySelector('span')).toBeInTheDocument();
+    expect(cell).toHaveClass('ring-focus', 'motion-reduce:animate-none');
 
-    rerender(
-      <Cell
-        {...makeProps({
-          state: 'locked',
-          visuals: 'overlay',
-        })}
-      />,
-    );
+    rerender(<Cell {...makeProps({ state: 'locked' })} />);
+    expect(cell.querySelector('svg')).toBeInTheDocument();
     expect(cell.querySelector('span')).toBeNull();
   });
 
-  it('uses bg-cocoa/15 instead of brightness-90 for drag highlight in overlay mode', () => {
-    render(
-      <Cell
-        {...makeProps({
-          isDrag: true,
-          visuals: 'overlay',
-        })}
-      />,
-    );
-
-    const cell = screen.getByRole('gridcell');
-    expect(cell).toHaveAttribute('data-drag', 'true');
-    expect(cell).toHaveClass('bg-cocoa/15');
-    expect(cell).not.toHaveClass('brightness-90');
-  });
-
-  it('keeps full visuals output unchanged when visuals="full" or omitted', () => {
-    const { rerender } = render(
-      <Cell
-        {...makeProps({
-          state: 'crumb',
-          isDrag: true,
-          visuals: 'full',
-        })}
-      />,
-    );
-
-    const cell = screen.getByRole('gridcell');
-    expect(cell.querySelector('span')).not.toBeNull();
-    expect(cell).toHaveClass('bg-region-2');
-    expect(cell).toHaveClass('brightness-90');
-    expect(cell).not.toHaveClass('bg-cocoa/15');
-
-    rerender(
-      <Cell
-        {...makeProps({
-          state: 'crumb',
-          isDrag: true,
-        })}
-      />,
-    );
-    expect(cell.querySelector('span')).not.toBeNull();
-    expect(cell).toHaveClass('bg-region-2');
-    expect(cell).toHaveClass('brightness-90');
-  });
-
-  it('adds REGION_PATTERN classes for empty and crumb in full and overlay views when patterned', () => {
+  it('adds REGION_PATTERN classes only for empty and crumb when patterned is true', () => {
     const expectedClasses = REGION_PATTERN[2].split(' ');
     const { rerender } = render(
       <Cell
         {...makeProps({
           state: 'empty',
           region: 2,
-          visuals: 'full',
           patterned: true,
         })}
       />,
@@ -140,67 +87,24 @@ describe('Cell', () => {
         {...makeProps({
           state: 'crumb',
           region: 2,
-          visuals: 'full',
           patterned: true,
         })}
       />,
     );
     expect(cell).toHaveClass(...expectedClasses);
 
-    rerender(
-      <Cell
-        {...makeProps({
-          state: 'empty',
-          region: 2,
-          visuals: 'overlay',
-          patterned: true,
-        })}
-      />,
-    );
-    expect(cell).toHaveClass(...expectedClasses);
-
-    rerender(
-      <Cell
-        {...makeProps({
-          state: 'crumb',
-          region: 2,
-          visuals: 'overlay',
-          patterned: true,
-        })}
-      />,
-    );
-    expect(cell).toHaveClass(...expectedClasses);
-  });
-
-  it('omits pattern classes on cookie and locked cells and when patterned is false or omitted', () => {
-    const { rerender } = render(
-      <Cell
-        {...makeProps({
-          state: 'cookie',
-          region: 2,
-          visuals: 'full',
-          patterned: true,
-        })}
-      />,
-    );
-
-    const cell = screen.getByRole('gridcell');
-    expect(cell.className).not.toMatch(/pattern-/);
-
-    for (const [state, visuals, patterned] of [
-      ['locked', 'full', true],
-      ['cookie', 'overlay', true],
-      ['locked', 'overlay', true],
-      ['empty', 'full', false],
-      ['crumb', 'overlay', false],
-      ['empty', 'overlay', undefined],
+    for (const [state, patterned] of [
+      ['cookie', true],
+      ['locked', true],
+      ['empty', false],
+      ['crumb', false],
+      ['empty', undefined],
     ] as const) {
       rerender(
         <Cell
           {...makeProps({
             state,
             region: 2,
-            visuals,
             patterned,
           })}
         />,
@@ -215,7 +119,6 @@ describe('Cell', () => {
         {...makeProps({
           state: 'empty',
           region: 16,
-          visuals: 'overlay',
           patterned: true,
         })}
       />,

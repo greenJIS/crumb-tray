@@ -64,8 +64,6 @@ function setup(initialMode: PlacementMode = 'both') {
   const output: GestureOutput = {
     onTap: vi.fn(),
     onAlt: vi.fn(),
-    onPaint: vi.fn(),
-    onPreview: vi.fn(),
     onNotice: vi.fn(),
   };
   const machine = createGestureMachine(output, () => mode, clock);
@@ -88,7 +86,7 @@ describe('gestures', () => {
   it('rule 1: down starts long-press timer in long and both modes', () => {
     for (const mode of ['long', 'both'] as const) {
       const { machine, output, advance } = setup(mode);
-      machine.down(4, 'empty');
+      machine.down(4);
       advance(LONG_PRESS_MS - 1);
       expect(output.onAlt).not.toHaveBeenCalled();
 
@@ -99,121 +97,61 @@ describe('gestures', () => {
     }
   });
 
-  it('rule 2: dragging across cells cancels long press, previews unique visited cells, and deduplicates', () => {
-    const { machine, output, advance } = setup('long');
+  it('rule 2: moving pointer onto another cell cancels press and prevents long-press or tap marks', () => {
+    const { machine, output, advance } = setup('both');
 
     machine.enter(3);
-    expect(output.onPreview).not.toHaveBeenCalled();
-
-    machine.down(0, 'empty');
+    machine.down(0);
     machine.enter(0);
-    expect(output.onPreview).not.toHaveBeenCalled();
-
-    machine.enter(1);
-    expect(output.onPreview).toHaveBeenCalledTimes(1);
-    expect(output.onPreview).toHaveBeenLastCalledWith([0, 1]);
-
-    machine.enter(1);
-    expect(output.onPreview).toHaveBeenCalledTimes(1);
-
-    machine.enter(2);
-    expect(output.onPreview).toHaveBeenCalledTimes(2);
-    expect(output.onPreview).toHaveBeenLastCalledWith([0, 1, 2]);
-
-    advance(LONG_PRESS_MS);
+    advance(LONG_PRESS_MS - 1);
     expect(output.onAlt).not.toHaveBeenCalled();
+
+    machine.enter(1);
+    advance(LONG_PRESS_MS);
+    machine.up();
+    advance(DOUBLE_TAP_MS);
+
+    expect(output.onTap).not.toHaveBeenCalled();
+    expect(output.onAlt).not.toHaveBeenCalled();
+    expect(output.onNotice).not.toHaveBeenCalled();
   });
 
-  it('rule 2: moving to a neighbour and back ends as a drag over two cells', () => {
-    const { machine, output } = setup('both');
-    machine.down(0, 'empty');
+  it('rule 2: moving to a neighbour and back before up cancels the press and marks nothing', () => {
+    const { machine, output, advance } = setup('both');
+    machine.down(0);
     machine.enter(1);
     machine.enter(0);
     machine.up();
+    advance(DOUBLE_TAP_MS);
 
-    expect(output.onPaint).toHaveBeenCalledTimes(1);
-    expect(output.onPaint).toHaveBeenCalledWith([0, 1], true);
-    expect(output.onPreview).toHaveBeenLastCalledWith([]);
     expect(output.onTap).not.toHaveBeenCalled();
     expect(output.onAlt).not.toHaveBeenCalled();
+    expect(output.onNotice).not.toHaveBeenCalled();
   });
 
-  it('rule 2: computes add from start cell state (crumb -> false; cookie/locked -> true)', () => {
-    const crumbDrag = setup('both');
-    crumbDrag.machine.down(5, 'crumb');
-    crumbDrag.machine.enter(6);
-    crumbDrag.machine.up();
-    expect(crumbDrag.output.onPaint).toHaveBeenCalledWith([5, 6], false);
-
-    const cookieDrag = setup('both');
-    cookieDrag.machine.down(5, 'cookie');
-    cookieDrag.machine.enter(6);
-    cookieDrag.machine.up();
-    expect(cookieDrag.output.onPaint).toHaveBeenCalledWith([5, 6], true);
-
-    const lockedDrag = setup('both');
-    lockedDrag.machine.down(5, 'locked');
-    lockedDrag.machine.enter(6);
-    lockedDrag.machine.up();
-    expect(lockedDrag.output.onPaint).toHaveBeenCalledWith([5, 6], true);
-  });
-
-  it('rule 3: up after drag paints once and clears preview; up without down does nothing', () => {
+  it('rule 3: up without down does nothing; cancel drops held tap without emitting anything', () => {
     const { machine, output, advance } = setup('both');
     machine.up();
     advance(LONG_PRESS_MS);
     expect(output.onTap).not.toHaveBeenCalled();
     expect(output.onAlt).not.toHaveBeenCalled();
-    expect(output.onPaint).not.toHaveBeenCalled();
-    expect(output.onPreview).not.toHaveBeenCalled();
     expect(output.onNotice).not.toHaveBeenCalled();
 
-    machine.down(2, 'empty');
-    machine.enter(3);
-    machine.up();
-    expect(output.onPaint).toHaveBeenCalledTimes(1);
-    expect(output.onPaint).toHaveBeenCalledWith([2, 3], true);
-    expect(output.onPreview).toHaveBeenLastCalledWith([]);
-
-    machine.up();
-    expect(output.onPaint).toHaveBeenCalledTimes(1);
-  });
-
-  it('rule 3: cancel mid-drag emits only onPreview([]) and drops held tap without emitting anything', () => {
-    const midDrag = setup('both');
-    midDrag.machine.down(1, 'empty');
-    midDrag.machine.enter(2);
-    vi.clearAllMocks();
-
-    midDrag.machine.cancel();
-    expect(midDrag.output.onPreview).toHaveBeenCalledTimes(1);
-    expect(midDrag.output.onPreview).toHaveBeenCalledWith([]);
-    expect(midDrag.output.onPaint).not.toHaveBeenCalled();
-    expect(midDrag.output.onTap).not.toHaveBeenCalled();
-    expect(midDrag.output.onAlt).not.toHaveBeenCalled();
-    expect(midDrag.output.onNotice).not.toHaveBeenCalled();
-
-    midDrag.machine.up();
-    midDrag.advance(LONG_PRESS_MS);
-    expect(midDrag.output.onPaint).not.toHaveBeenCalled();
-
     const heldTap = setup('double');
-    heldTap.machine.down(1, 'empty');
+    heldTap.machine.down(1);
     heldTap.machine.up();
     vi.clearAllMocks();
 
     heldTap.machine.cancel();
     heldTap.advance(DOUBLE_TAP_MS * 2);
-    expect(heldTap.output.onPreview).not.toHaveBeenCalled();
     expect(heldTap.output.onTap).not.toHaveBeenCalled();
     expect(heldTap.output.onAlt).not.toHaveBeenCalled();
-    expect(heldTap.output.onPaint).not.toHaveBeenCalled();
     expect(heldTap.output.onNotice).not.toHaveBeenCalled();
   });
 
   it('rule 4: in long mode, long press fires onAlt once at 500ms and up at 500ms does not tap', () => {
     const { machine, output, advance } = setup('long');
-    machine.down(7, 'empty');
+    machine.down(7);
     advance(LONG_PRESS_MS);
     expect(output.onAlt).toHaveBeenCalledTimes(1);
     expect(output.onAlt).toHaveBeenCalledWith(7);
@@ -227,7 +165,7 @@ describe('gestures', () => {
 
   it('rule 4: in double mode, holding >= 500ms emits NOTICE_NEED_DOUBLE_TAP on up and no tap; 499ms still taps', () => {
     const shortPress = setup('double');
-    shortPress.machine.down(3, 'empty');
+    shortPress.machine.down(3);
     shortPress.advance(LONG_PRESS_MS - 1);
     shortPress.machine.up();
     shortPress.advance(DOUBLE_TAP_MS);
@@ -236,7 +174,7 @@ describe('gestures', () => {
     expect(shortPress.output.onTap).toHaveBeenCalledWith(3);
 
     const { machine, output, advance } = setup('double');
-    machine.down(3, 'empty');
+    machine.down(3);
     advance(LONG_PRESS_MS);
     expect(output.onAlt).not.toHaveBeenCalled();
     expect(output.onTap).not.toHaveBeenCalled();
@@ -252,7 +190,7 @@ describe('gestures', () => {
 
   it('rule 4: in both mode, holding >= 500ms calls onAlt and no notice or tap', () => {
     const { machine, output, advance } = setup('both');
-    machine.down(8, 'empty');
+    machine.down(8);
     advance(LONG_PRESS_MS);
     machine.up();
     advance(DOUBLE_TAP_MS);
@@ -266,7 +204,7 @@ describe('gestures', () => {
   it('rule 5: in double and both modes, single tap holds for 250ms and double tap fires onAlt with no onTap', () => {
     for (const mode of ['double', 'both'] as const) {
       const single = setup(mode);
-      single.machine.down(5, 'empty');
+      single.machine.down(5);
       single.machine.up();
       single.advance(DOUBLE_TAP_MS - 1);
       expect(single.output.onTap).not.toHaveBeenCalled();
@@ -275,10 +213,10 @@ describe('gestures', () => {
       expect(single.output.onTap).toHaveBeenCalledWith(5);
 
       const doubleTap = setup(mode);
-      doubleTap.machine.down(5, 'empty');
+      doubleTap.machine.down(5);
       doubleTap.machine.up();
       doubleTap.advance(100);
-      doubleTap.machine.down(5, 'empty');
+      doubleTap.machine.down(5);
       doubleTap.machine.up();
       expect(doubleTap.output.onAlt).toHaveBeenCalledTimes(1);
       expect(doubleTap.output.onAlt).toHaveBeenCalledWith(5);
@@ -286,8 +224,7 @@ describe('gestures', () => {
       doubleTap.advance(DOUBLE_TAP_MS * 2);
       expect(doubleTap.output.onTap).not.toHaveBeenCalled();
 
-      // Third tap starts a fresh window.
-      doubleTap.machine.down(5, 'empty');
+      doubleTap.machine.down(5);
       doubleTap.machine.up();
       expect(doubleTap.output.onTap).not.toHaveBeenCalled();
       expect(doubleTap.output.onAlt).toHaveBeenCalledTimes(1);
@@ -299,21 +236,21 @@ describe('gestures', () => {
 
   it('rule 5: in long mode, taps fire onTap at once and a second tap in window also shows NOTICE_NEED_HOLD', () => {
     const { machine, output, advance } = setup('long');
-    machine.down(4, 'empty');
+    machine.down(4);
     machine.up();
     expect(output.onTap).toHaveBeenCalledTimes(1);
     expect(output.onTap).toHaveBeenLastCalledWith(4);
     expect(output.onNotice).not.toHaveBeenCalled();
 
     advance(120);
-    machine.down(4, 'crumb');
+    machine.down(4);
     machine.up();
     expect(output.onTap).toHaveBeenCalledTimes(2);
     expect(output.onNotice).toHaveBeenCalledTimes(1);
     expect(output.onNotice).toHaveBeenCalledWith(NOTICE_NEED_HOLD);
 
     advance(DOUBLE_TAP_MS);
-    machine.down(4, 'empty');
+    machine.down(4);
     machine.up();
     expect(output.onTap).toHaveBeenCalledTimes(3);
     expect(output.onNotice).toHaveBeenCalledTimes(1);
@@ -321,12 +258,12 @@ describe('gestures', () => {
 
   it('rule 6: pressing another cell inside the window flushes the held tap first', () => {
     const { machine, output, advance } = setup('double');
-    machine.down(1, 'empty');
+    machine.down(1);
     machine.up();
     advance(100);
     expect(output.onTap).not.toHaveBeenCalled();
 
-    machine.down(2, 'empty');
+    machine.down(2);
     expect(output.onTap).toHaveBeenCalledTimes(1);
     expect(output.onTap).toHaveBeenCalledWith(1);
 
@@ -336,27 +273,24 @@ describe('gestures', () => {
     expect(output.onTap).toHaveBeenLastCalledWith(2);
   });
 
-  it('flushes held tap on drag starting from the same cell and ignores post-alt enter', () => {
+  it('cancels second tap on drag off cell without marking second tap and ignores post-alt enter', () => {
     const sameCellDrag = setup('both');
-    sameCellDrag.machine.down(1, 'empty');
+    sameCellDrag.machine.down(1);
     sameCellDrag.machine.up();
     sameCellDrag.advance(100);
-    sameCellDrag.machine.down(1, 'empty');
+    sameCellDrag.machine.down(1);
     sameCellDrag.machine.enter(2);
-    expect(sameCellDrag.output.onTap).toHaveBeenCalledTimes(1);
-    expect(sameCellDrag.output.onTap).toHaveBeenCalledWith(1);
     sameCellDrag.machine.up();
     sameCellDrag.advance(DOUBLE_TAP_MS);
-    expect(sameCellDrag.output.onTap).toHaveBeenCalledTimes(1);
-    expect(sameCellDrag.output.onPaint).toHaveBeenCalledWith([1, 2], true);
+    expect(sameCellDrag.output.onTap).not.toHaveBeenCalled();
+    expect(sameCellDrag.output.onAlt).not.toHaveBeenCalled();
 
     const postAltMove = setup('long');
-    postAltMove.machine.down(0, 'empty');
+    postAltMove.machine.down(0);
     postAltMove.advance(LONG_PRESS_MS);
     postAltMove.machine.enter(1);
     postAltMove.machine.up();
     expect(postAltMove.output.onAlt).toHaveBeenCalledTimes(1);
-    expect(postAltMove.output.onPreview).not.toHaveBeenCalled();
-    expect(postAltMove.output.onPaint).not.toHaveBeenCalled();
+    expect(postAltMove.output.onTap).not.toHaveBeenCalled();
   });
 });

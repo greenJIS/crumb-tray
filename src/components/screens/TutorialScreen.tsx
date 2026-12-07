@@ -42,8 +42,8 @@ export function TutorialScreen({ onExit }: { onExit: () => void }) {
   const hintCells = step.allow !== null ? [step.allow.cell] : EMPTY_CELLS;
 
   return (
-    <main className="min-h-full bg-surface text-ink">
-      <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-4">
+    <main className="min-h-dvh bg-surface pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-ink">
+      <div className="mx-auto flex w-full max-w-lg flex-col gap-4 py-2">
         <header className="flex items-center justify-between gap-2">
           <h1 className="text-2xl font-bold tracking-tight text-ink">
             How to Play
@@ -68,14 +68,12 @@ export function TutorialScreen({ onExit }: { onExit: () => void }) {
           game={game}
           hintCells={hintCells}
           conflictCells={EMPTY_CELLS}
-          dragCells={EMPTY_CELLS}
           onCrumb={handleCrumb}
           onCookie={handleCookie}
           onTap={handleCrumb}
           onAlt={handleCookie}
           onNotice={NOOP}
           placementMode="both"
-          visuals="full"
           patterned={settings.colourblindPatterns}
         />
 
