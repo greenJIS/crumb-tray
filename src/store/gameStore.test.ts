@@ -125,6 +125,7 @@ describe('useGameStore', () => {
     const state = useGameStore.getState();
     expect(state.view).toBe('game');
     expect(state.loading).toBe(false);
+    expect(state.loadingTarget).toBeNull();
     expect(state.error).toBeNull();
     expect(state.paused).toBe(false);
     expect(state.hint).toBeNull();
@@ -158,7 +159,15 @@ describe('useGameStore', () => {
     });
 
     const firstStart = useGameStore.getState().start('easy');
+    expect(useGameStore.getState().loadingTarget).toEqual({
+      tier: 'easy',
+      level: 0,
+    });
     const secondStart = useGameStore.getState().start('medium');
+    expect(useGameStore.getState().loadingTarget).toEqual({
+      tier: 'medium',
+      level: 0,
+    });
 
     expect(signals).toHaveLength(2);
     expect(signals[0].aborted).toBe(true);
@@ -173,6 +182,7 @@ describe('useGameStore', () => {
     const state = useGameStore.getState();
     expect(state.view).toBe('game');
     expect(state.loading).toBe(false);
+    expect(state.loadingTarget).toBeNull();
     expect(state.error).toBeNull();
     expect(state.game?.tier).toBe('medium');
     expect(state.game?.level).toBe(0);

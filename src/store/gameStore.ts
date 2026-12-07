@@ -23,9 +23,15 @@ import { useStatsStore } from './statsStore.ts';
 export type GameView = 'home' | 'game';
 export type ActionMode = 'crumb' | 'cookie';
 
+export interface LoadingTarget {
+  readonly tier: TierId;
+  readonly level: number;
+}
+
 export interface GameStoreState {
   view: GameView;
   loading: boolean;
+  loadingTarget: LoadingTarget | null;
   error: string | null;
   game: GameState | null;
   actionMode: ActionMode;
@@ -64,6 +70,7 @@ interface PrefetchEntry {
 const INITIAL_GAME_STATE: GameStoreState = {
   view: 'home',
   loading: false,
+  loadingTarget: null,
   error: null,
   game: null,
   actionMode: 'crumb',
@@ -219,6 +226,8 @@ export const useGameStore = create<GameStore>()((set, get) => {
       set({
         game: saved,
         view: 'home',
+        loading: false,
+        loadingTarget: null,
         paused: false,
         hint: null,
         lastEvent: null,
@@ -231,9 +240,12 @@ export const useGameStore = create<GameStore>()((set, get) => {
       activeStartController = controller;
       const seq = ++startSeq;
 
-      set({ loading: true, error: null });
-
       const level = useStatsStore.getState().stats.nextLevel[tier];
+      set({
+        loading: true,
+        loadingTarget: { tier, level },
+        error: null,
+      });
 
       try {
         const generated = await generateOrUsePrefetch(
@@ -257,16 +269,21 @@ export const useGameStore = create<GameStore>()((set, get) => {
           lastEvent: null,
           actionMode: 'crumb',
           loading: false,
+          loadingTarget: null,
         });
         saveGame(game);
         startPrefetch(tier, level + 1);
       } catch (err) {
         if (seq !== startSeq) return;
         if (isAbortError(err)) {
-          set({ loading: false });
+          set({ loading: false, loadingTarget: null });
           return;
         }
-        set({ error: toErrorMessage(err), loading: false });
+        set({
+          error: toErrorMessage(err),
+          loading: false,
+          loadingTarget: null,
+        });
       } finally {
         if (activeStartController === controller) {
           activeStartController = null;
@@ -285,7 +302,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       if (game !== null && game.status === 'playing') {
         saveGame(game);
       }
-      set({ view: 'home', loading: false, error: null });
+      set({ view: 'home', loading: false, loadingTarget: null, error: null });
     },
 
     retry: () => {

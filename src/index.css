@@ -337,6 +337,26 @@
   }
 }
 
+@keyframes loading-tile-pulse {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.78;
+  }
+  45% {
+    transform: translateY(-4px) scale(1.06);
+    opacity: 1;
+  }
+}
+
+@utility loading-tile {
+  animation: loading-tile-pulse 1.1s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @keyframes cookie-pop {
   from {
     transform: scale(0.65);
