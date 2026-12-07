@@ -418,21 +418,9 @@ describe('useTheme', () => {
     document.querySelector('meta[name="color-scheme"]')?.remove();
   });
 
-  it('resolves system preference, reacts to media changes, and updates meta tag', () => {
-    setMatchMedia(false);
-    const { rerender } = render(<ThemeHarness theme="system" />);
-    expect(screen.getByTestId('resolved-theme')).toHaveTextContent('light');
-    expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
-      'content',
-      'light dark',
-    );
-
-    act(() => {
-      setMatchMedia(true);
-    });
-    expect(screen.getByTestId('resolved-theme')).toHaveTextContent('dark');
-
-    rerender(<ThemeHarness theme="light" />);
+  it('returns active theme and updates meta tag', () => {
+    setMatchMedia(true);
+    const { rerender } = render(<ThemeHarness theme="light" />);
     expect(screen.getByTestId('resolved-theme')).toHaveTextContent('light');
     expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
       'content',
@@ -444,6 +432,13 @@ describe('useTheme', () => {
     expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
       'content',
       'dark',
+    );
+
+    rerender(<ThemeHarness theme="light" />);
+    expect(screen.getByTestId('resolved-theme')).toHaveTextContent('light');
+    expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
+      'content',
+      'light',
     );
   });
 });

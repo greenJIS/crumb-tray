@@ -16,13 +16,13 @@ describe('useSettingsStore', () => {
 
   it('merges partial updates, updates store state, and persists to storage', () => {
     useSettingsStore.getState().update({
-      autoCrumbs: false,
+      autoCrumbs: true,
       placementMode: 'long',
     });
 
     const expected = {
       ...DEFAULT_SETTINGS,
-      autoCrumbs: false,
+      autoCrumbs: true,
       placementMode: 'long' as const,
     };
 

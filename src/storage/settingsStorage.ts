@@ -1,6 +1,5 @@
 import {
   DEFAULT_SETTINGS,
-  type GraphicsQuality,
   type PlacementMode,
   type Settings,
   type ThemeMode,
@@ -19,11 +18,7 @@ function isPlacementMode(value: unknown): value is PlacementMode {
 }
 
 function isThemeMode(value: unknown): value is ThemeMode {
-  return value === 'system' || value === 'light' || value === 'dark';
-}
-
-function isGraphicsQuality(value: unknown): value is GraphicsQuality {
-  return value === 'high' || value === 'low';
+  return value === 'light' || value === 'dark';
 }
 
 function parseVolume(value: unknown): number {
@@ -61,9 +56,6 @@ function parseSettings(data: unknown): Settings | null {
         ? data.colourblindPatterns
         : DEFAULT_SETTINGS.colourblindPatterns,
     theme: isThemeMode(data.theme) ? data.theme : DEFAULT_SETTINGS.theme,
-    graphicsQuality: isGraphicsQuality(data.graphicsQuality)
-      ? data.graphicsQuality
-      : DEFAULT_SETTINGS.graphicsQuality,
     sound:
       typeof data.sound === 'boolean' ? data.sound : DEFAULT_SETTINGS.sound,
     volume: parseVolume(data.volume),

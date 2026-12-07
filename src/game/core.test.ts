@@ -147,13 +147,12 @@ describe('DEFAULT_SETTINGS', () => {
   it('matches default placement and assist preferences', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       placementMode: 'both',
-      autoCrumbs: true,
+      autoCrumbs: false,
       autoCrumbsRegion: false,
       showConflicts: true,
       showTimer: true,
-      colourblindPatterns: true,
-      theme: 'system',
-      graphicsQuality: 'high',
+      colourblindPatterns: false,
+      theme: 'light',
       sound: true,
       volume: 60,
       vibration: true,

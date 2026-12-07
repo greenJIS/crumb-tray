@@ -353,26 +353,24 @@ describe('SettingsModal', () => {
 
     expect(useSettingsStore.getState().settings).toEqual({
       placementMode: 'double',
-      autoCrumbs: false,
+      autoCrumbs: true,
       autoCrumbsRegion: true,
       showConflicts: false,
       showTimer: false,
-      colourblindPatterns: true,
-      theme: 'system',
-      graphicsQuality: 'high',
+      colourblindPatterns: false,
+      theme: 'light',
       sound: true,
       volume: 60,
       vibration: true,
     });
     expect(loadSettings()).toEqual({
       placementMode: 'double',
-      autoCrumbs: false,
+      autoCrumbs: true,
       autoCrumbsRegion: true,
       showConflicts: false,
       showTimer: false,
-      colourblindPatterns: true,
-      theme: 'system',
-      graphicsQuality: 'high',
+      colourblindPatterns: false,
+      theme: 'light',
       sound: true,
       volume: 60,
       vibration: true,
@@ -424,21 +422,19 @@ describe('SettingsModal', () => {
     expect(onReplayTutorial).toHaveBeenCalledTimes(1);
   });
 
-  it('defaults Colourblind patterns switch to checked and persists toggling it off', async () => {
+  it('defaults Colourblind patterns switch to unchecked and persists toggling it on', async () => {
     const user = userEvent.setup();
     render(<SettingsModal onClose={vi.fn()} />);
 
     const toggle = screen.getByRole('switch', {
       name: /colourblind patterns/i,
     });
-    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
 
     await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
-    expect(useSettingsStore.getState().settings.colourblindPatterns).toBe(
-      false,
-    );
-    expect(loadSettings().colourblindPatterns).toBe(false);
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(useSettingsStore.getState().settings.colourblindPatterns).toBe(true);
+    expect(loadSettings().colourblindPatterns).toBe(true);
   });
 
   it('updates Sound, Volume, and Vibration on Sound tab and hides Replay tutorial there', async () => {
@@ -498,7 +494,10 @@ describe('SettingsModal', () => {
 
     const themeGroup = screen.getByRole('radiogroup', { name: /theme/i });
     expect(
-      within(themeGroup).getByRole('radio', { name: /system/i }),
+      within(themeGroup).queryByRole('radio', { name: /system/i }),
+    ).toBeNull();
+    expect(
+      within(themeGroup).getByRole('radio', { name: /^light$/i }),
     ).toHaveAttribute('aria-checked', 'true');
 
     await user.click(
@@ -512,31 +511,65 @@ describe('SettingsModal', () => {
     );
     expect(useSettingsStore.getState().settings.theme).toBe('light');
     expect(loadSettings().theme).toBe('light');
+    expect(
+      screen.queryByRole('radiogroup', { name: /graphics quality/i }),
+    ).toBeNull();
   });
 
-  it('switches Graphics quality on Look tab and persists it to localStorage', async () => {
+  it('shows a short floating tooltip on hover inside each setting region and hides on unhover', async () => {
     const user = userEvent.setup();
     render(<SettingsModal onClose={vi.fn()} />);
 
-    await user.click(screen.getByRole('tab', { name: /look/i }));
-
-    const qualityGroup = screen.getByRole('radiogroup', {
-      name: /graphics quality/i,
+    const autoCrumbsSwitch = screen.getByRole('switch', {
+      name: /^auto-crumbs$/i,
     });
-    expect(
-      within(qualityGroup).getByRole('radio', { name: /^high$/i }),
-    ).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByRole('tooltip')).toBeNull();
 
-    await user.click(
-      within(qualityGroup).getByRole('radio', { name: /^low$/i }),
+    await user.hover(autoCrumbsSwitch);
+    const autoTip = screen.getByRole('tooltip');
+    expect(autoTip).toHaveTextContent(/auto-fills crumbs around each/i);
+    expect(autoTip).toHaveClass(
+      'absolute',
+      'tooltip-pop',
+      'visible',
+      'opacity-100',
     );
-    expect(useSettingsStore.getState().settings.graphicsQuality).toBe('low');
-    expect(loadSettings().graphicsQuality).toBe('low');
+    expect(autoTip).toHaveAttribute('data-open', 'true');
+    expect(autoTip).toHaveAttribute('data-place', 'below');
 
-    await user.click(
-      within(qualityGroup).getByRole('radio', { name: /^high$/i }),
+    await user.unhover(autoCrumbsSwitch);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(autoTip).toHaveAttribute('data-open', 'false');
+    expect(autoTip).toHaveAttribute('aria-hidden', 'true');
+    expect(autoTip).toHaveClass('invisible', 'opacity-0');
+
+    const placementGroup = screen.getByRole('radiogroup', {
+      name: /cookie placement gesture/i,
+    });
+    await user.hover(placementGroup);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      /pick how to place the opposite mark/i,
     );
-    expect(useSettingsStore.getState().settings.graphicsQuality).toBe('high');
-    expect(loadSettings().graphicsQuality).toBe('high');
+    await user.unhover(placementGroup);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: /look/i }));
+    const themeGroup = screen.getByRole('radiogroup', { name: /theme/i });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    await user.hover(themeGroup);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      /switches between light and dark/i,
+    );
+    await user.unhover(themeGroup);
+
+    await user.click(screen.getByRole('tab', { name: /sound/i }));
+    const volumeSlider = screen.getByRole('slider', { name: /volume/i });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    await user.hover(volumeSlider);
+    const volumeTip = screen.getByRole('tooltip');
+    expect(volumeTip).toHaveTextContent(/sets sound effect volume/i);
+    expect(volumeTip).toHaveAttribute('data-place', 'above');
+    await user.unhover(volumeSlider);
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });

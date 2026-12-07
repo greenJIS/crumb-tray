@@ -1,19 +1,13 @@
 import type { ThemeMode } from '../game/settings.ts';
 
-export type ResolvedTheme = 'light' | 'dark';
+export type ResolvedTheme = ThemeMode;
 
-export function resolveTheme(
-  theme: ThemeMode,
-  prefersDark: boolean,
-): ResolvedTheme {
-  if (theme === 'light' || theme === 'dark') {
-    return theme;
-  }
-  return prefersDark ? 'dark' : 'light';
+export function resolveTheme(theme: ThemeMode): ResolvedTheme {
+  return theme;
 }
 
 export function themeMetaContent(theme: ThemeMode): string {
-  return theme === 'system' ? 'light dark' : theme;
+  return theme;
 }
 
 export function applyThemeMeta(theme: ThemeMode): void {

@@ -68,7 +68,6 @@ describe('settingsStorage', () => {
       showTimer: false,
       colourblindPatterns: false,
       theme: 'dark',
-      graphicsQuality: 'low',
       sound: false,
       volume: 35,
       vibration: false,
@@ -112,68 +111,73 @@ describe('settingsStorage', () => {
       showTimer: DEFAULT_SETTINGS.showTimer,
       colourblindPatterns: DEFAULT_SETTINGS.colourblindPatterns,
       theme: DEFAULT_SETTINGS.theme,
-      graphicsQuality: DEFAULT_SETTINGS.graphicsQuality,
       sound: DEFAULT_SETTINGS.sound,
       volume: DEFAULT_SETTINGS.volume,
       vibration: DEFAULT_SETTINGS.vibration,
     });
   });
 
-  it('defaults colourblindPatterns to true when missing or invalid and round-trips false', () => {
+  it('defaults colourblindPatterns to false when missing or invalid and round-trips true', () => {
     localStorage.setItem(
       STORAGE_KEYS.settings,
       JSON.stringify({
         v: 1,
         data: {
           placementMode: 'both',
-          autoCrumbs: true,
+          autoCrumbs: false,
           autoCrumbsRegion: false,
           showConflicts: true,
           showTimer: true,
         },
       }),
     );
-    expect(loadSettings().colourblindPatterns).toBe(true);
+    expect(loadSettings().colourblindPatterns).toBe(false);
 
     for (const bad of ['maybe', 3]) {
       localStorage.setItem(
         STORAGE_KEYS.settings,
         JSON.stringify({ v: 1, data: { colourblindPatterns: bad } }),
       );
-      expect(loadSettings().colourblindPatterns).toBe(true);
+      expect(loadSettings().colourblindPatterns).toBe(false);
     }
 
-    saveSettings({ ...DEFAULT_SETTINGS, colourblindPatterns: false });
-    expect(loadSettings().colourblindPatterns).toBe(false);
+    saveSettings({ ...DEFAULT_SETTINGS, colourblindPatterns: true });
+    expect(loadSettings().colourblindPatterns).toBe(true);
   });
 
-  it('defaults theme to system when missing or invalid and round-trips light and dark', () => {
-    for (const badTheme of ['sepia', 123, null]) {
+  it('defaults theme to light when missing, invalid, or legacy system and round-trips light and dark', () => {
+    for (const badTheme of ['system', 'sepia', 123, null]) {
       localStorage.setItem(
         STORAGE_KEYS.settings,
         JSON.stringify({ v: 1, data: { theme: badTheme } }),
       );
-      expect(loadSettings().theme).toBe('system');
+      expect(loadSettings().theme).toBe('light');
     }
-
-    saveSettings({ ...DEFAULT_SETTINGS, theme: 'light' });
-    expect(loadSettings().theme).toBe('light');
 
     saveSettings({ ...DEFAULT_SETTINGS, theme: 'dark' });
     expect(loadSettings().theme).toBe('dark');
+
+    saveSettings({ ...DEFAULT_SETTINGS, theme: 'light' });
+    expect(loadSettings().theme).toBe('light');
   });
 
-  it('defaults graphicsQuality to high when missing or invalid and round-trips low', () => {
-    for (const badQuality of ['ultra', 0, null]) {
-      localStorage.setItem(
-        STORAGE_KEYS.settings,
-        JSON.stringify({ v: 1, data: { graphicsQuality: badQuality } }),
-      );
-      expect(loadSettings().graphicsQuality).toBe('high');
-    }
+  it('ignores legacy graphicsQuality when loading older stored settings', () => {
+    localStorage.setItem(
+      STORAGE_KEYS.settings,
+      JSON.stringify({
+        v: 1,
+        data: {
+          theme: 'dark',
+          graphicsQuality: 'low',
+          volume: 40,
+        },
+      }),
+    );
 
-    saveSettings({ ...DEFAULT_SETTINGS, graphicsQuality: 'low' });
-    expect(loadSettings().graphicsQuality).toBe('low');
+    const loaded = loadSettings();
+    expect(loaded.theme).toBe('dark');
+    expect(loaded.volume).toBe(40);
+    expect('graphicsQuality' in loaded).toBe(false);
   });
 
   it('defaults and clamps sound, volume, and vibration on invalid values', () => {
