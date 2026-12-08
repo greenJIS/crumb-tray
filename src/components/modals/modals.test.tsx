@@ -785,4 +785,52 @@ describe('SettingsModal', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
     expect(useStatsStore.getState().stats.tiers.easy.solved).toBe(1);
   });
+
+  it('animates sliding pill indicators on tabs, gesture, and theme controls and flips On/Off switches', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal onClose={vi.fn()} />);
+
+    const tablist = screen.getByRole('tablist', { name: /settings tabs/i });
+    const tabThumb = tablist.querySelector(
+      '[data-pill-thumb="true"]',
+    ) as HTMLElement;
+    expect(tabThumb).toHaveClass('pill-thumb');
+    expect(tabThumb.style.getPropertyValue('--pill-index')).toBe('0');
+
+    const gestureGroup = screen.getByRole('radiogroup', {
+      name: /cookie placement gesture/i,
+    });
+    const gestureThumb = gestureGroup.querySelector(
+      '[data-pill-thumb="true"]',
+    ) as HTMLElement;
+    expect(gestureThumb).toHaveClass('pill-thumb');
+    expect(gestureThumb.style.getPropertyValue('--pill-index')).toBe('0');
+
+    await user.click(screen.getByRole('radio', { name: /double tap/i }));
+    expect(gestureThumb.style.getPropertyValue('--pill-index')).toBe('1');
+    await user.click(screen.getByRole('radio', { name: /long press/i }));
+    expect(gestureThumb.style.getPropertyValue('--pill-index')).toBe('2');
+
+    const autoCrumbs = screen.getByRole('switch', { name: /^auto-crumbs$/i });
+    const flipCard = autoCrumbs.querySelector(
+      '.switch-flip-card',
+    ) as HTMLElement;
+    expect(flipCard).toHaveAttribute('data-checked', 'false');
+    await user.click(autoCrumbs);
+    expect(flipCard).toHaveAttribute('data-checked', 'true');
+
+    await user.click(screen.getByRole('tab', { name: /look/i }));
+    expect(tabThumb.style.getPropertyValue('--pill-index')).toBe('1');
+
+    const themeGroup = screen.getByRole('radiogroup', { name: /theme/i });
+    const themeThumb = themeGroup.querySelector(
+      '[data-pill-thumb="true"]',
+    ) as HTMLElement;
+    expect(themeThumb).toHaveClass('pill-thumb');
+    expect(themeThumb.style.getPropertyValue('--pill-index')).toBe('0');
+    await user.click(
+      within(themeGroup).getByRole('radio', { name: /^dark$/i }),
+    );
+    expect(themeThumb.style.getPropertyValue('--pill-index')).toBe('1');
+  });
 });

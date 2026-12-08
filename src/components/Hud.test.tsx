@@ -71,6 +71,11 @@ describe('ActionToggle', () => {
 
     expect(crumbRadio).toHaveAttribute('aria-checked', 'true');
     expect(cookieRadio).toHaveAttribute('aria-checked', 'false');
+    const thumb = group.querySelector(
+      '[data-pill-thumb="true"]',
+    ) as HTMLElement;
+    expect(thumb).toHaveClass('pill-thumb');
+    expect(thumb.style.getPropertyValue('--pill-index')).toBe('0');
 
     await user.click(cookieRadio);
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -79,6 +84,7 @@ describe('ActionToggle', () => {
     rerender(<ActionToggle mode="cookie" onChange={onChange} />);
     expect(crumbRadio).toHaveAttribute('aria-checked', 'false');
     expect(cookieRadio).toHaveAttribute('aria-checked', 'true');
+    expect(thumb.style.getPropertyValue('--pill-index')).toBe('1');
   });
 });
 

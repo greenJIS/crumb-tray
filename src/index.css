@@ -438,6 +438,50 @@
   }
 }
 
+@utility pill-thumb {
+  transform: translateX(calc(var(--pill-index, 0) * 100%));
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 220ms cubic-bezier(0.34, 1.28, 0.64, 1);
+  }
+}
+
+@utility switch-flip-scene {
+  perspective: 240px;
+}
+
+@utility switch-flip-card {
+  position: relative;
+  display: inline-grid;
+  transform-style: preserve-3d;
+  transform: rotateX(0deg);
+
+  &[data-checked='true'] {
+    transform: rotateX(180deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 320ms cubic-bezier(0.34, 1.35, 0.64, 1);
+  }
+}
+
+@utility switch-flip-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@utility switch-flip-front {
+  transform: rotateX(0deg);
+}
+
+@utility switch-flip-back {
+  transform: rotateX(180deg);
+}
+
 html,
 body,
 #root {

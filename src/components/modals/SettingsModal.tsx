@@ -16,6 +16,7 @@ import { formatTime, TIER_LABELS } from '../../lib/tierLabels.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
 import { useStatsStore } from '../../store/statsStore.ts';
 import { Modal } from '../Modal.tsx';
+import { SegmentedControl } from '../SegmentedControl.tsx';
 
 export interface SettingsModalProps {
   readonly open?: boolean;
@@ -207,13 +208,15 @@ function SwitchRow({
           className="flex min-h-11 w-full min-w-11 items-center justify-between rounded-lg text-left text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
         >
           <span>{label}</span>
-          <span
-            aria-hidden="true"
-            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-              checked ? 'bg-ink text-surface' : 'bg-ink/15 text-ink'
-            }`}
-          >
-            {checked ? 'On' : 'Off'}
+          <span aria-hidden="true" className="shrink-0 switch-flip-scene">
+            <span data-checked={checked} className="switch-flip-card">
+              <span className="switch-flip-face switch-flip-front rounded-full bg-ink/15 px-3 py-0.5 text-xs font-bold text-ink">
+                Off
+              </span>
+              <span className="switch-flip-face switch-flip-back rounded-full bg-ink px-3 py-0.5 text-xs font-bold text-surface">
+                On
+              </span>
+            </span>
           </span>
         </button>
       )}
@@ -260,33 +263,22 @@ export function SettingsModal({
     <Modal title="Settings" open={open} onClose={onClose}>
       <TooltipContext.Provider value={{ activeId, setActiveId }}>
         <div className="flex flex-col gap-4">
-          <div
-            role="tablist"
-            aria-label="Settings tabs"
-            className="grid grid-cols-4 gap-2 rounded-lg bg-ink/10 p-1"
-          >
-            {SETTINGS_TABS.map((entry) => (
-              <button
-                key={entry.key}
-                type="button"
-                role="tab"
-                aria-selected={tab === entry.key}
-                onClick={() => {
-                  setTab(entry.key);
-                  setActiveId(null);
-                  setConfirmFactoryReset(false);
-                  if (entry.key !== 'data') setConfirmReset(false);
-                }}
-                className={`min-h-11 min-w-11 rounded-md px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus ${
-                  tab === entry.key
-                    ? 'bg-ink text-surface shadow-xs'
-                    : 'text-ink hover:bg-ink/10'
-                }`}
-              >
-                {entry.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            kind="tablist"
+            ariaLabel="Settings tabs"
+            options={SETTINGS_TABS.map((entry) => ({
+              value: entry.key,
+              label: entry.label,
+            }))}
+            value={tab}
+            textSizeClass="text-sm"
+            onChange={(next) => {
+              setTab(next);
+              setActiveId(null);
+              setConfirmFactoryReset(false);
+              if (next !== 'data') setConfirmReset(false);
+            }}
+          />
 
           {tab === 'play' ? (
             <div
@@ -304,35 +296,13 @@ export function SettingsModal({
                     <span className="text-sm font-semibold text-ink">
                       Cookie placement gesture
                     </span>
-                    <div
-                      role="radiogroup"
-                      aria-label="Cookie placement gesture"
-                      aria-describedby={descId}
-                      className="grid grid-cols-3 gap-1 rounded-lg bg-ink/10 p-1"
-                    >
-                      {PLACEMENT_OPTIONS.map((option) => {
-                        const selected =
-                          settings.placementMode === option.value;
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() =>
-                              update({ placementMode: option.value })
-                            }
-                            className={`min-h-11 min-w-11 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus ${
-                              selected
-                                ? 'bg-ink text-surface shadow-xs'
-                                : 'text-ink hover:bg-ink/10'
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <SegmentedControl
+                      ariaLabel="Cookie placement gesture"
+                      ariaDescribedBy={descId}
+                      options={PLACEMENT_OPTIONS}
+                      value={settings.placementMode}
+                      onChange={(placementMode) => update({ placementMode })}
+                    />
                   </>
                 )}
               </SettingRegion>
@@ -375,32 +345,13 @@ export function SettingsModal({
                     <span className="text-sm font-semibold text-ink">
                       Theme
                     </span>
-                    <div
-                      role="radiogroup"
-                      aria-label="Theme"
-                      aria-describedby={descId}
-                      className="grid grid-cols-2 gap-1 rounded-lg bg-ink/10 p-1"
-                    >
-                      {THEME_OPTIONS.map((option) => {
-                        const selected = settings.theme === option.value;
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => update({ theme: option.value })}
-                            className={`min-h-11 min-w-11 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus ${
-                              selected
-                                ? 'bg-ink text-surface shadow-xs'
-                                : 'text-ink hover:bg-ink/10'
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <SegmentedControl
+                      ariaLabel="Theme"
+                      ariaDescribedBy={descId}
+                      options={THEME_OPTIONS}
+                      value={settings.theme}
+                      onChange={(theme) => update({ theme })}
+                    />
                   </>
                 )}
               </SettingRegion>
