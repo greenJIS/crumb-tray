@@ -204,8 +204,22 @@ export function Board({
     cell: number,
     event: KeyboardEvent<HTMLButtonElement>,
   ) {
+    if (event.altKey) return;
     const row = Math.floor(cell / size);
     const col = cell % size;
+    const mod = event.ctrlKey || event.metaKey;
+
+    if (event.key === 'Home') {
+      event.preventDefault();
+      moveFocus(mod ? 0 : row * size);
+      return;
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      moveFocus(mod ? total - 1 : row * size + size - 1);
+      return;
+    }
+    if (mod) return;
 
     switch (event.key) {
       case 'ArrowRight':
@@ -231,6 +245,13 @@ export function Board({
       case 'Enter':
         event.preventDefault();
         onCookie(cell);
+        return;
+      case 'Backspace':
+      case 'Delete':
+        event.preventDefault();
+        if (game.cells[cell] === 'crumb') {
+          onCrumb(cell);
+        }
         return;
       default:
         return;

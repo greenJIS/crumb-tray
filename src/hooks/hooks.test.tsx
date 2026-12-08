@@ -207,7 +207,7 @@ describe('useGameTimer', () => {
 });
 
 describe('useGameKeys', () => {
-  it('handles U, H, and Escape in either case and forwards NO_HINT_TEXT on failed hint', () => {
+  it('handles U, Ctrl/Cmd+Z, M, H, A, P, and Escape hint-first dismiss', () => {
     const onNotice = vi.fn();
     useGameStore.setState({ game: easyGame(), view: 'game', paused: false });
     useGameStore.getState().crumbAt(0);
@@ -221,14 +221,46 @@ describe('useGameKeys', () => {
     fireEvent.keyDown(window, { key: 'U' });
     expect(useGameStore.getState().game?.cells[1]).toBe('empty');
 
+    useGameStore.getState().crumbAt(2);
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(useGameStore.getState().game?.cells[2]).toBe('empty');
+
+    useGameStore.getState().crumbAt(3);
+    fireEvent.keyDown(window, { key: 'Z', metaKey: true });
+    expect(useGameStore.getState().game?.cells[3]).toBe('empty');
+
+    // M toggles actionMode
+    expect(useGameStore.getState().actionMode).toBe('crumb');
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(useGameStore.getState().actionMode).toBe('cookie');
+    fireEvent.keyDown(window, { key: 'M' });
+    expect(useGameStore.getState().actionMode).toBe('crumb');
+
+    // A does nothing without an open hint
+    const applyHintSpy = vi.spyOn(useGameStore.getState(), 'applyHint');
+    fireEvent.keyDown(window, { key: 'a' });
+    expect(applyHintSpy).not.toHaveBeenCalled();
+
     const requestHintSpy = vi.spyOn(useGameStore.getState(), 'requestHint');
     fireEvent.keyDown(window, { key: 'h' });
     expect(requestHintSpy).toHaveBeenCalledTimes(1);
     expect(useGameStore.getState().hint).not.toBeNull();
 
-    // H while a hint is showing requests again
+    // First Escape closes open hint without pausing; second Escape pauses
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useGameStore.getState().hint).toBeNull();
+    expect(useGameStore.getState().paused).toBe(false);
+
+    // Re-request hint and apply it with A when step hint
     fireEvent.keyDown(window, { key: 'H' });
-    expect(requestHintSpy).toHaveBeenCalledTimes(2);
+    const currentHint = useGameStore.getState().hint;
+    if (currentHint?.kind === 'step') {
+      fireEvent.keyDown(window, { key: 'a' });
+      expect(applyHintSpy).toHaveBeenCalledTimes(1);
+    } else {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    }
+    applyHintSpy.mockRestore();
 
     requestHintSpy.mockReturnValue(false);
     fireEvent.keyDown(window, { key: 'h' });
@@ -236,6 +268,10 @@ describe('useGameKeys', () => {
     requestHintSpy.mockRestore();
 
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useGameStore.getState().paused).toBe(true);
+
+    useGameStore.setState({ paused: false });
+    fireEvent.keyDown(window, { key: 'p' });
     expect(useGameStore.getState().paused).toBe(true);
   });
 
@@ -249,9 +285,13 @@ describe('useGameKeys', () => {
     );
 
     fireEvent.keyDown(window, { key: 'u' });
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'm' });
+    fireEvent.keyDown(window, { key: 'p' });
     fireEvent.keyDown(window, { key: 'h' });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(useGameStore.getState().game?.cells[0]).toBe('crumb');
+    expect(useGameStore.getState().actionMode).toBe('crumb');
     expect(useGameStore.getState().hint).toBeNull();
     expect(useGameStore.getState().paused).toBe(false);
 
@@ -260,16 +300,26 @@ describe('useGameKeys', () => {
     fireEvent.keyDown(window, { key: 'u', ctrlKey: true });
     fireEvent.keyDown(window, { key: 'u', metaKey: true });
     fireEvent.keyDown(window, { key: 'u', altKey: true });
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: 'z', altKey: true });
+    fireEvent.keyDown(window, { key: 'm', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'p', altKey: true });
     expect(useGameStore.getState().game?.cells[0]).toBe('crumb');
+    expect(useGameStore.getState().actionMode).toBe('crumb');
+    expect(useGameStore.getState().paused).toBe(false);
 
     for (const label of ['test input', 'test textarea', 'test select']) {
       const el = screen.getByLabelText(label);
       el.focus();
       fireEvent.keyDown(el, { key: 'u' });
+      fireEvent.keyDown(el, { key: 'z', ctrlKey: true });
+      fireEvent.keyDown(el, { key: 'm' });
+      fireEvent.keyDown(el, { key: 'p' });
       fireEvent.keyDown(el, { key: 'h' });
       fireEvent.keyDown(el, { key: 'Escape' });
     }
     expect(useGameStore.getState().game?.cells[0]).toBe('crumb');
+    expect(useGameStore.getState().actionMode).toBe('crumb');
     expect(useGameStore.getState().hint).toBeNull();
     expect(useGameStore.getState().paused).toBe(false);
   });

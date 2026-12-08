@@ -23,12 +23,13 @@ const NOTICE_DURATION_MS = 2000;
 const TOP_BUTTON_CLASS =
   'min-h-11 min-w-11 rounded-[13px] border border-tray-card-border bg-tray-pill px-3.5 text-sm font-bold text-ink shadow-[0_2px_0_var(--color-tray-pill-shadow)] transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus';
 
-const KEYBOARD_SHORTCUTS: readonly { key: string; label: string }[] = [
+const BASE_SHORTCUTS: readonly { key: string; label: string }[] = [
+  { key: 'Arrows', label: 'Move' },
   { key: 'Space', label: 'Crumb' },
   { key: 'Enter', label: 'Cookie' },
-  { key: 'U', label: 'Undo' },
+  { key: 'M', label: 'Mode' },
+  { key: 'U / Ctrl+Z', label: 'Undo' },
   { key: 'H', label: 'Hint' },
-  { key: 'Esc', label: 'Pause' },
 ];
 
 export function GameScreen() {
@@ -105,8 +106,29 @@ export function GameScreen() {
     }
   }, [clearEmptyHintTimer, closeHint, hint]);
 
+  if (
+    emptyHintOpen &&
+    (paused || hint !== null || (game !== null && game.hintsLeft > 0))
+  ) {
+    setEmptyHintOpen(false);
+  }
+
+  const effectiveEmptyHintOpen =
+    emptyHintOpen &&
+    !paused &&
+    hint === null &&
+    game !== null &&
+    game.hintsLeft <= 0;
+  const hintOpen =
+    game !== null && !paused && (hint !== null || effectiveEmptyHintOpen);
+  const canApplyStepHint =
+    hintOpen && hint !== null && hint.kind === 'step' && game.hintsLeft > 0;
   const keysEnabled = game?.status === 'playing' && !paused && !settingsOpen;
-  useGameKeys(keysEnabled, showNotice, showEmptyHintsTooltip);
+  useGameKeys(keysEnabled, showNotice, {
+    onEmptyHints: showEmptyHintsTooltip,
+    hintOpen,
+    onDismissHint: handleCloseHintBubble,
+  });
   useGameFeedback(game, hint, settings);
   const { text: announcementText, id: announcementId } = useAnnouncement(
     game,
@@ -120,14 +142,6 @@ export function GameScreen() {
     setRenderedHint(null);
   }
 
-  if (
-    emptyHintOpen &&
-    (paused || hint !== null || (game !== null && game.hintsLeft > 0))
-  ) {
-    setEmptyHintOpen(false);
-  }
-
-  const hintOpen = game !== null && !paused && (hint !== null || emptyHintOpen);
   const winOpen = game !== null && !settingsOpen && game.status === 'won';
   const failOpen = game !== null && !settingsOpen && game.status === 'failed';
   const pauseOpen =
@@ -169,6 +183,14 @@ export function GameScreen() {
   const levelLabel = `${TIER_LABELS[game.tier]} · #${game.level + 1}`;
   const stageWidthClass =
     'lg:max-w-[min(520px,max(340px,calc(100dvh-16.5rem)))]';
+
+  const footerShortcuts: readonly { key: string; label: string }[] = [
+    ...BASE_SHORTCUTS,
+    ...(canApplyStepHint ? [{ key: 'A', label: 'Apply' }] : []),
+    hintOpen
+      ? { key: 'Esc', label: 'Close hint' }
+      : { key: 'Esc / P', label: 'Pause' },
+  ];
 
   return (
     <main className="flex min-h-dvh flex-col bg-cafe-gingham text-ink">
@@ -248,7 +270,7 @@ export function GameScreen() {
           </div>
 
           <ul className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-medium text-ink/75 lg:flex [@media(max-height:500px)]:hidden">
-            {KEYBOARD_SHORTCUTS.map((item) => (
+            {footerShortcuts.map((item) => (
               <li key={item.key} className="flex items-center gap-1.5">
                 <kbd className="rounded-md border border-tray-card-border bg-tray-pill px-1.5 py-0.5 font-sans text-[11px] font-bold text-ink shadow-[0_1px_0_var(--color-tray-pill-shadow)]">
                   {item.key}

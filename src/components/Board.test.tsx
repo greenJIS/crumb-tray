@@ -192,6 +192,57 @@ describe('Board', () => {
     expect(enterNotCancelled).toBe(false);
   });
 
+  it('supports Home/End (with Ctrl/Meta board bounds) and clears only crumbs on Backspace/Delete', async () => {
+    const user = userEvent.setup();
+    const base = easyGame();
+    const { size } = base.puzzle;
+    const cellsState = [...base.cells];
+    cellsState[size + 1] = 'crumb';
+    cellsState[size + 2] = 'cookie';
+    cellsState[size + 3] = 'locked';
+    const game: GameState = { ...base, cells: cellsState };
+    const onCrumb = vi.fn();
+    renderBoard({ game, onCrumb });
+
+    const cells = screen.getAllByRole('gridcell');
+    const last = size * size - 1;
+    cells[size + 2].focus();
+
+    await user.keyboard('{Home}');
+    expect(cells[size]).toHaveFocus();
+
+    await user.keyboard('{End}');
+    expect(cells[size + size - 1]).toHaveFocus();
+
+    fireEvent.keyDown(cells[size + size - 1], { key: 'Home', ctrlKey: true });
+    expect(cells[0]).toHaveFocus();
+
+    fireEvent.keyDown(cells[0], { key: 'End', metaKey: true });
+    expect(cells[last]).toHaveFocus();
+
+    // Empty cell ignored
+    cells[0].focus();
+    await user.keyboard('{Backspace}');
+    expect(onCrumb).not.toHaveBeenCalled();
+
+    // Crumb cell cleared via onCrumb
+    cells[size + 1].focus();
+    await user.keyboard('{Backspace}');
+    expect(onCrumb).toHaveBeenCalledTimes(1);
+    expect(onCrumb).toHaveBeenLastCalledWith(size + 1);
+
+    await user.keyboard('{Delete}');
+    expect(onCrumb).toHaveBeenCalledTimes(2);
+    expect(onCrumb).toHaveBeenLastCalledWith(size + 1);
+
+    // Cookie & locked cells ignored
+    cells[size + 2].focus();
+    await user.keyboard('{Delete}');
+    cells[size + 3].focus();
+    await user.keyboard('{Backspace}');
+    expect(onCrumb).toHaveBeenCalledTimes(2);
+  });
+
   it('renders pure 2D Bento tray with concentric bed, uniform 2px gap, and no zoom or scroll', () => {
     const { container } = renderBoard({ game: gameOfSize(6) });
 

@@ -858,6 +858,60 @@ describe('GameScreen', () => {
     expect(screen.getByRole('region', { name: 'Hint' })).toHaveTextContent(
       /no hints left/i,
     );
+
+    // Esc dismisses empty-hints bubble without pausing
+    await user.keyboard('{Escape}');
+    expect(useGameStore.getState().paused).toBe(false);
+    expect(screen.queryByRole('region', { name: 'Hint' })).toBeNull();
+  });
+
+  it('supports M mode toggle, A apply hint, Escape hint-first close, P pause, and dynamic footer legend', async () => {
+    const user = userEvent.setup();
+    useGameStore.setState({
+      game: easyGame(3),
+      view: 'game',
+      paused: false,
+      hint: null,
+      actionMode: 'crumb',
+    });
+
+    render(<GameScreen />);
+
+    const cookieRadio = screen.getByRole('radio', { name: /cookie/i });
+    const crumbRadio = screen.getByRole('radio', { name: /crumb/i });
+    expect(crumbRadio).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('Pause', { selector: 'span' })).toBeInTheDocument();
+
+    await user.keyboard('m');
+    expect(cookieRadio).toHaveAttribute('aria-checked', 'true');
+
+    await user.keyboard('h');
+    const hintRegion = screen.getByRole('region', { name: 'Hint' });
+    expect(hintRegion).toBeInTheDocument();
+    expect(screen.getByText('Close hint')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Hint' })).toBeNull();
+    expect(useGameStore.getState().paused).toBe(false);
+
+    // Open step hint and press A to apply
+    await user.keyboard('h');
+    const openedHint = useGameStore.getState().hint;
+    expect(openedHint).not.toBeNull();
+    if (openedHint?.kind === 'step') {
+      expect(
+        screen.getByText('Apply', { selector: 'span' }),
+      ).toBeInTheDocument();
+      await user.keyboard('a');
+      expect(useGameStore.getState().hint).toBeNull();
+      expect(useGameStore.getState().game?.hintsLeft).toBe(2);
+    } else {
+      await user.keyboard('{Escape}');
+    }
+
+    await user.keyboard('p');
+    expect(useGameStore.getState().paused).toBe(true);
+    expect(screen.getByRole('dialog', { name: /paused/i })).toBeInTheDocument();
   });
 });
 
