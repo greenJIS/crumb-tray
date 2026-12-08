@@ -4,6 +4,8 @@ A cozy bakery-themed Queens logic puzzle that runs entirely in the browser. Plac
 color region with no two cookies touching—even diagonally. No backend, no accounts: puzzles generate on your device in
 a Web Worker and progress stays in `localStorage`.
 
+**Play:** [greenjis.github.io/crumb-tray](https://greenjis.github.io/crumb-tray/)
+
 ## Features
 
 - **Five sequential tiers:** Easy (`5x5`–`6x6`), Medium (`7x7`–`8x8`), Hard (`9x9`–`10x10`), Expert (`11x11`–`12x12`),
