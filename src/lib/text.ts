@@ -22,6 +22,7 @@ export const REGION_NAMES: readonly string[] = [
 ];
 
 export const NO_HINT_TEXT = 'No hint available right now.';
+export const NO_HINTS_LEFT_TEXT = 'No hints left for this tray.';
 export const NOTICE_NEED_DOUBLE_TAP = 'Double tap to place a cookie.';
 export const NOTICE_NEED_HOLD = 'Press and hold to place a cookie.';
 

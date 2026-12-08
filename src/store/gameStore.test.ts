@@ -143,6 +143,7 @@ describe('useGameStore', () => {
 
   it('keeps only the second game when two starts race and the first resolves last', async () => {
     const initialStats = emptyStats();
+    initialStats.tiers.easy.solved = 1;
     initialStats.bonusHints = 1;
     useStatsStore.setState({ stats: initialStats });
 
@@ -271,6 +272,7 @@ describe('useGameStore', () => {
 
   it('resume enters game view unpaused and goHome aborts in-flight generation', async () => {
     const initialStats = emptyStats();
+    initialStats.tiers.easy.solved = 1;
     initialStats.bonusHints = 2;
     useStatsStore.setState({ stats: initialStats });
 
@@ -316,6 +318,8 @@ describe('useGameStore', () => {
     expect(useStatsStore.getState().stats.bonusHints).toBe(0);
 
     const statsBeforeRejectStart = emptyStats();
+    statsBeforeRejectStart.tiers.easy.solved = 1;
+    statsBeforeRejectStart.tiers.medium.solved = 2;
     statsBeforeRejectStart.bonusHints = 2;
     useStatsStore.setState({ stats: statsBeforeRejectStart });
 
@@ -647,6 +651,11 @@ describe('useGameStore', () => {
     process.on('unhandledRejection', onUnhandled);
 
     try {
+      const unlockedStats = emptyStats();
+      unlockedStats.tiers.easy.solved = 1;
+      unlockedStats.tiers.medium.solved = 2;
+      useStatsStore.setState({ stats: unlockedStats });
+
       const deferredByKey = new Map<string, Deferred<GeneratedPuzzle>>();
       const signalsByKey = new Map<string, AbortSignal>();
 
@@ -777,18 +786,23 @@ describe('useGameStore', () => {
     expect(setItemSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('requestHint sets hint cleanly even at 0 hintsLeft, returns false when unavailable, and applyHint clears it', async () => {
+  it('requestHint bars hints at 0 hintsLeft, returns false when unavailable, and applyHint clears it', async () => {
     expect(useGameStore.getState().requestHint()).toBe(false);
 
     await useGameStore.getState().start('easy');
     const game = requireGame();
     useGameStore.setState({ game: { ...game, hintsLeft: 0 } });
 
+    expect(useGameStore.getState().requestHint()).toBe(false);
+    expect(useGameStore.getState().hint).toBeNull();
+    expect(useGameStore.getState().game?.hintsLeft).toBe(0);
+
+    useGameStore.setState({ game: { ...game, hintsLeft: 1 } });
     expect(useGameStore.getState().requestHint()).toBe(true);
     const firstHint = useGameStore.getState().hint;
     expect(firstHint).not.toBeNull();
-    expect(useGameStore.getState().game?.hintsLeft).toBe(0);
 
+    useGameStore.setState({ game: { ...game, hintsLeft: 0 } });
     const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
     useGameStore.getState().applyHint();
     expect(useGameStore.getState().hint).toBe(firstHint);
@@ -826,5 +840,20 @@ describe('useGameStore', () => {
 
     expect(useGameStore.getState().requestHint()).toBe(false);
     expect(useGameStore.getState().hint).toBe(existingHint);
+  });
+
+  it('blocks starting a locked tier until required wins in previous tier are earned', async () => {
+    await useGameStore.getState().start('medium');
+    expect(useGameStore.getState().game).toBeNull();
+    expect(useGameStore.getState().view).toBe('home');
+    expect(useGameStore.getState().loading).toBe(false);
+
+    const unlocked = emptyStats();
+    unlocked.tiers.easy.solved = 1;
+    useStatsStore.setState({ stats: unlocked });
+
+    await useGameStore.getState().start('medium');
+    expect(useGameStore.getState().game?.tier).toBe('medium');
+    expect(useGameStore.getState().view).toBe('game');
   });
 });

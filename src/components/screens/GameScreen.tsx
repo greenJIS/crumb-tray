@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Hint } from '../../game/hints.ts';
 import { useAnnouncement } from '../../hooks/useAnnouncement.ts';
 import { useGameFeedback } from '../../hooks/useGameFeedback.ts';
 import { useGameKeys } from '../../hooks/useGameKeys.ts';
 import { useModalPresence } from '../../hooks/useModalPresence.ts';
 import { useTheme } from '../../hooks/useTheme.ts';
+import { NO_HINTS_LEFT_TEXT } from '../../lib/text.ts';
 import { TIER_LABELS } from '../../lib/tierLabels.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { useSettingsStore } from '../../store/settingsStore.ts';
@@ -45,8 +47,10 @@ export function GameScreen() {
   const settings = useSettingsStore((s) => s.settings);
 
   const [notice, setNotice] = useState<string | null>(null);
+  const [emptyHintOpen, setEmptyHintOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const noticeTimerRef = useRef<number | null>(null);
+  const emptyHintTimerRef = useRef<number | null>(null);
 
   useTheme(settings.theme);
 
@@ -57,7 +61,20 @@ export function GameScreen() {
     }
   }, []);
 
-  useEffect(() => clearNoticeTimer, [clearNoticeTimer]);
+  const clearEmptyHintTimer = useCallback(() => {
+    if (emptyHintTimerRef.current !== null) {
+      window.clearTimeout(emptyHintTimerRef.current);
+      emptyHintTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(
+    () => () => {
+      clearNoticeTimer();
+      clearEmptyHintTimer();
+    },
+    [clearNoticeTimer, clearEmptyHintTimer],
+  );
 
   const showNotice = useCallback(
     (message: string) => {
@@ -71,19 +88,55 @@ export function GameScreen() {
     [clearNoticeTimer],
   );
 
+  const showEmptyHintsTooltip = useCallback(() => {
+    clearEmptyHintTimer();
+    setEmptyHintOpen(true);
+    emptyHintTimerRef.current = window.setTimeout(() => {
+      emptyHintTimerRef.current = null;
+      setEmptyHintOpen(false);
+    }, NOTICE_DURATION_MS);
+  }, [clearEmptyHintTimer]);
+
+  const handleCloseHintBubble = useCallback(() => {
+    clearEmptyHintTimer();
+    setEmptyHintOpen(false);
+    if (hint !== null) {
+      closeHint();
+    }
+  }, [clearEmptyHintTimer, closeHint, hint]);
+
   const keysEnabled = game?.status === 'playing' && !paused && !settingsOpen;
-  useGameKeys(keysEnabled, showNotice);
+  useGameKeys(keysEnabled, showNotice, showEmptyHintsTooltip);
   useGameFeedback(game, hint, settings);
   const { text: announcementText, id: announcementId } = useAnnouncement(
     game,
     hint,
   );
 
+  const [renderedHint, setRenderedHint] = useState<Hint | null>(hint);
+  if (hint !== null && hint !== renderedHint) {
+    setRenderedHint(hint);
+  } else if (hint === null && emptyHintOpen && renderedHint !== null) {
+    setRenderedHint(null);
+  }
+
+  if (
+    emptyHintOpen &&
+    (paused || hint !== null || (game !== null && game.hintsLeft > 0))
+  ) {
+    setEmptyHintOpen(false);
+  }
+
+  const hintOpen = game !== null && !paused && (hint !== null || emptyHintOpen);
   const winOpen = game !== null && !settingsOpen && game.status === 'won';
   const failOpen = game !== null && !settingsOpen && game.status === 'failed';
   const pauseOpen =
     game !== null && !settingsOpen && game.status === 'playing' && paused;
 
+  const showHint = useModalPresence(hintOpen);
+  if (!showHint && hint === null && renderedHint !== null) {
+    setRenderedHint(null);
+  }
   const showSettings = useModalPresence(settingsOpen);
   const showWin = useModalPresence(winOpen);
   const showFail = useModalPresence(failOpen);
@@ -115,12 +168,10 @@ export function GameScreen() {
 
   const levelLabel = `${TIER_LABELS[game.tier]} · #${game.level + 1}`;
   const stageWidthClass =
-    hint !== null
-      ? 'lg:max-w-[min(520px,max(340px,calc(100dvh-20rem)))]'
-      : 'lg:max-w-[min(520px,max(340px,calc(100dvh-16.5rem)))]';
+    'lg:max-w-[min(520px,max(340px,calc(100dvh-16.5rem)))]';
 
   return (
-    <main className="flex min-h-dvh flex-col bg-surface text-ink">
+    <main className="flex min-h-dvh flex-col bg-cafe-gingham text-ink">
       <header className="w-full border-tray-card-border bg-tray-card/45 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] lg:border-b lg:px-6 lg:py-2.5">
         <div className="mx-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-2 lg:max-w-5xl">
           <button type="button" onClick={goHome} className={TOP_BUTTON_CLASS}>
@@ -158,18 +209,6 @@ export function GameScreen() {
             <HudStatusStrip />
           </div>
 
-          {hint !== null && !paused && (
-            <div className="w-full [@media(orientation:landscape)_and_(max-height:500px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:500px)]:row-start-2">
-              <HintBar
-                hint={hint}
-                hintsLeft={game.hintsLeft}
-                size={game.puzzle.size}
-                onApply={applyHint}
-                onClose={closeHint}
-              />
-            </div>
-          )}
-
           <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-16.5rem))] lg:max-w-none [@media(orientation:landscape)_and_(max-height:500px)]:col-start-1 [@media(orientation:landscape)_and_(max-height:500px)]:row-span-3 [@media(orientation:landscape)_and_(max-height:500px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:500px)]:max-w-[calc(100dvh-6rem)]">
             {!paused && (
               <Board
@@ -187,8 +226,25 @@ export function GameScreen() {
             )}
           </div>
 
-          <div className="w-full [@media(orientation:landscape)_and_(max-height:500px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:500px)]:row-start-3 [@media(orientation:landscape)_and_(max-height:500px)]:self-start">
-            <HudDock onNotice={showNotice} />
+          <div className="relative w-full [@media(orientation:landscape)_and_(max-height:500px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:500px)]:row-start-3 [@media(orientation:landscape)_and_(max-height:500px)]:self-start">
+            {showHint && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-full z-30 mb-2.5">
+                <HintBar
+                  hint={renderedHint}
+                  hintsLeft={game.hintsLeft}
+                  size={game.puzzle.size}
+                  emptyMessage={NO_HINTS_LEFT_TEXT}
+                  open={hintOpen}
+                  showCaret
+                  onApply={applyHint}
+                  onClose={handleCloseHintBubble}
+                />
+              </div>
+            )}
+            <HudDock
+              onNotice={showNotice}
+              onEmptyHints={showEmptyHintsTooltip}
+            />
           </div>
 
           <ul className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-medium text-ink/75 lg:flex [@media(max-height:500px)]:hidden">

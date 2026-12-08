@@ -5,7 +5,7 @@ import type { Hint } from '../game/hints.ts';
 import { DEFAULT_SETTINGS } from '../game/settings.ts';
 import { easyGame } from '../game/testing.ts';
 import { START_LIVES } from '../game/types.ts';
-import { hintText, NO_HINT_TEXT } from '../lib/text.ts';
+import { hintText, NO_HINTS_LEFT_TEXT, NO_HINT_TEXT } from '../lib/text.ts';
 import { resetGameStoreForTests, useGameStore } from '../store/gameStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { ActionToggle } from './ActionToggle.tsx';
@@ -183,16 +183,16 @@ describe('Hud', () => {
     expect(
       screen.getByLabelText(`Lives: ${START_LIVES} of ${START_LIVES}`),
     ).toBeInTheDocument();
-    expect(screen.getByText('1:05')).toBeInTheDocument();
+    expect(screen.queryByText('1:05')).toBeNull();
     expect(screen.getByRole('radiogroup')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /pause/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /apply/i })).toBeNull();
 
     useSettingsStore.setState({
-      settings: { ...DEFAULT_SETTINGS, showTimer: false },
+      settings: { ...DEFAULT_SETTINGS, showTimer: true },
     });
     rerender(<Hud onNotice={vi.fn()} />);
-    expect(screen.queryByText('1:05')).toBeNull();
+    expect(screen.getByText('1:05')).toBeInTheDocument();
   });
 
   it('disables undo with empty history and enables it after a move', async () => {
@@ -215,7 +215,7 @@ describe('Hud', () => {
     expect(undoButton).toBeDisabled();
   });
 
-  it('shows hints count, stays enabled at 0 hints, requests a hint, and calls onNotice when requestHint returns false', async () => {
+  it('shows hints count, stays enabled at 0 hints, notifies no-hints-left without setting a hint, and calls onNotice when requestHint returns false', async () => {
     const user = userEvent.setup();
     const onNotice = vi.fn();
     const game = easyGame(0);
@@ -228,9 +228,11 @@ describe('Hud', () => {
     expect(hintButton).toBeEnabled();
 
     await user.click(hintButton);
-    expect(useGameStore.getState().hint).not.toBeNull();
-    expect(onNotice).not.toHaveBeenCalled();
+    expect(useGameStore.getState().hint).toBeNull();
+    expect(onNotice).toHaveBeenCalledWith(NO_HINTS_LEFT_TEXT);
 
+    onNotice.mockClear();
+    useGameStore.setState({ game: easyGame(2), view: 'game' });
     const originalRequestHint = useGameStore.getState().requestHint;
     const requestHintMock = vi.fn(() => false);
     act(() => {

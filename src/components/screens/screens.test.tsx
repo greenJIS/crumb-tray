@@ -66,10 +66,14 @@ describe('tierLabels', () => {
 });
 
 describe('HomeScreen', () => {
-  it('renders tier buttons with size range and stats, and starts the selected tier', async () => {
+  it('renders unlocked tier buttons with size range and stats without Best time, and starts the selected tier', async () => {
     const user = userEvent.setup();
     const startSpy = vi.fn(() => Promise.resolve());
-    const stats = recordWin(emptyStats(), 'medium', 90_000, false, false);
+    let stats = recordWin(emptyStats(), 'easy', 50_000, false, false);
+    stats = recordWin(stats, 'medium', 90_000, false, false);
+    stats.tiers.medium.solved = 2;
+    stats.tiers.hard.solved = 3;
+    stats.tiers.expert.solved = 4;
     useStatsStore.setState({ stats });
     useGameStore.setState({ start: startSpy });
 
@@ -81,13 +85,15 @@ describe('HomeScreen', () => {
 
     const mediumBtn = screen.getByRole('button', { name: /medium/i });
     expect(mediumBtn).toHaveTextContent('7x7 to 8x8');
-    expect(mediumBtn).toHaveTextContent('1:30');
-    expect(mediumBtn).toHaveTextContent(/solved:\s*1/i);
+    expect(mediumBtn).not.toHaveTextContent('1:30');
+    expect(mediumBtn).toHaveTextContent(/solved:\s*2/i);
+    expect(mediumBtn).toHaveTextContent(/streak:\s*1/i);
 
     for (const tier of TIER_IDS) {
       const btn = screen.getByRole('button', {
         name: new RegExp(TIER_LABELS[tier], 'i'),
       });
+      expect(btn).toBeEnabled();
       expect(btn).toHaveTextContent(sizeRangeText(tier));
       await user.click(btn);
       expect(startSpy).toHaveBeenLastCalledWith(tier);
@@ -111,6 +117,7 @@ describe('HomeScreen', () => {
     const card = continueBtn.closest('section');
     expect(card).not.toBeNull();
     if (card !== null) {
+      expect(card).toHaveClass('bg-tray-card');
       const { puzzle } = playing;
       expect(
         within(card).getByText(`${puzzle.size}x${puzzle.size}`),
@@ -169,6 +176,7 @@ describe('HomeScreen', () => {
     const offerCard = startBtn.closest('section');
     expect(offerCard).not.toBeNull();
     if (offerCard !== null) {
+      expect(offerCard).toHaveClass('bg-tray-card');
       expect(within(offerCard).getByRole('heading')).toBeInTheDocument();
       expect(
         within(offerCard).getByRole('button', { name: /not now/i }),
@@ -222,6 +230,71 @@ describe('HomeScreen', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onStartTutorial).toHaveBeenCalledTimes(1);
+  });
+
+  it('centers the Bento display stage, renders 5 tiers in a single column, and opens tutorial via How to Play', async () => {
+    const user = userEvent.setup();
+    const onStartTutorial = vi.fn();
+
+    const { container } = render(
+      <HomeScreen onStartTutorial={onStartTutorial} />,
+    );
+
+    const main = container.querySelector('main');
+    expect(main).toHaveClass(
+      'flex',
+      'min-h-dvh',
+      'flex-col',
+      'bg-cookie-wallpaper',
+    );
+
+    const tiersSection = screen.getByRole('region', {
+      name: /difficulty tiers/i,
+    });
+    expect(tiersSection).toHaveClass('flex', 'flex-col');
+    expect(within(tiersSection).getAllByRole('button')).toHaveLength(
+      TIER_IDS.length,
+    );
+
+    await user.click(screen.getByRole('button', { name: /how to play/i }));
+    expect(onStartTutorial).toHaveBeenCalledTimes(1);
+  });
+
+  it('locks higher tiers with win progress requirements without Recommended badges', () => {
+    const { rerender } = render(<HomeScreen onStartTutorial={vi.fn()} />);
+
+    const easyBtn = screen.getByRole('button', { name: /easy/i });
+    const mediumBtn = screen.getByRole('button', { name: /medium/i });
+    const hardBtn = screen.getByRole('button', { name: /hard/i });
+    const expertBtn = screen.getByRole('button', { name: /expert/i });
+    const masterBtn = screen.getByRole('button', { name: /master/i });
+
+    expect(easyBtn).toBeEnabled();
+    expect(screen.queryByText(/recommended/i)).toBeNull();
+    expect(easyBtn).toHaveAttribute(
+      'aria-label',
+      expect.stringMatching(/difficulty 1 of 5/i),
+    );
+
+    expect(mediumBtn).toBeDisabled();
+    expect(mediumBtn).toHaveTextContent(/0\/1 easy/i);
+    expect(hardBtn).toBeDisabled();
+    expect(hardBtn).toHaveTextContent(/0\/2 medium/i);
+    expect(expertBtn).toBeDisabled();
+    expect(expertBtn).toHaveTextContent(/0\/3 hard/i);
+    expect(masterBtn).toBeDisabled();
+    expect(masterBtn).toHaveTextContent(/0\/4 expert/i);
+
+    act(() => {
+      useStatsStore.setState({
+        stats: recordWin(emptyStats(), 'easy', 20_000, false, false),
+      });
+    });
+    rerender(<HomeScreen onStartTutorial={vi.fn()} />);
+
+    expect(screen.queryByText(/recommended/i)).toBeNull();
+    expect(mediumBtn).toBeEnabled();
+    expect(hardBtn).toBeDisabled();
   });
 });
 
@@ -431,7 +504,10 @@ describe('GameScreen', () => {
 
     expect(screen.queryByRole('group', { name: 'Tray view' })).toBeNull();
     expect(screen.queryByTestId('scene')).toBeNull();
-    expect(container.querySelector('main')).toHaveClass('min-h-dvh');
+    expect(container.querySelector('main')).toHaveClass(
+      'min-h-dvh',
+      'bg-cafe-gingham',
+    );
 
     expect(
       screen.getByText(new RegExp(`0\\s*/\\s*${game.puzzle.size}`)),
@@ -696,6 +772,93 @@ describe('GameScreen', () => {
       vi.useRealTimers();
     }
   });
+
+  it('opens Hint as a floating bubble above HudDock without changing stage width or layout flow', () => {
+    vi.useFakeTimers();
+    try {
+      const game = easyGame();
+      useGameStore.setState({ game, view: 'game', paused: false, hint: null });
+
+      const { container } = render(<GameScreen />);
+      const stage = screen
+        .getByRole('grid')
+        .closest('.mx-auto.flex') as HTMLElement;
+      const stageClassBefore = stage.className;
+      expect(screen.queryByRole('region', { name: 'Hint' })).toBeNull();
+
+      act(() => {
+        useGameStore.setState({
+          hint: {
+            kind: 'step',
+            step: {
+              level: 1,
+              technique: 'single-in-region',
+              place: 6,
+              eliminate: [],
+              regions: [0],
+              lines: [],
+            },
+            cells: [6],
+          },
+        });
+      });
+
+      expect(stage.className).toBe(stageClassBefore);
+      const hintRegion = screen.getByRole('region', { name: 'Hint' });
+      const dockWrapper = screen
+        .getByRole('button', { name: /hint \(3\)/i })
+        .closest('.relative') as HTMLElement;
+      expect(dockWrapper).not.toBeNull();
+      expect(dockWrapper).toContainElement(hintRegion);
+      expect(hintRegion.parentElement).toHaveClass('absolute', 'bottom-full');
+      expect(hintRegion).toHaveAttribute('data-open', 'true');
+
+      fireEvent.click(
+        within(hintRegion).getByRole('button', { name: /close/i }),
+      );
+      expect(screen.queryByRole('region', { name: 'Hint' })).toBeNull();
+      expect(hintRegion).toHaveAttribute('data-open', 'false');
+      expect(hintRegion).toHaveAttribute('aria-hidden', 'true');
+
+      act(() => {
+        vi.advanceTimersByTime(180);
+      });
+      expect(container.contains(hintRegion)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('bars hints when hintsLeft is 0 and shows a message in the Hint tooltip without highlighting board cells', async () => {
+    const user = userEvent.setup();
+    useGameStore.setState({
+      game: easyGame(0),
+      view: 'game',
+      paused: false,
+      hint: null,
+    });
+
+    render(<GameScreen />);
+
+    await user.click(screen.getByRole('button', { name: /hint \(0\)/i }));
+    expect(useGameStore.getState().hint).toBeNull();
+    for (const cell of screen.getAllByRole('gridcell')) {
+      expect(cell).not.toHaveAttribute('data-hint');
+    }
+
+    const bubble = screen.getByRole('region', { name: 'Hint' });
+    expect(bubble).toHaveTextContent(/no hints left/i);
+    expect(within(bubble).queryByRole('button', { name: /apply/i })).toBeNull();
+
+    await user.click(within(bubble).getByRole('button', { name: /close/i }));
+    expect(screen.queryByRole('region', { name: 'Hint' })).toBeNull();
+
+    await user.keyboard('h');
+    expect(useGameStore.getState().hint).toBeNull();
+    expect(screen.getByRole('region', { name: 'Hint' })).toHaveTextContent(
+      /no hints left/i,
+    );
+  });
 });
 
 describe('TutorialScreen', () => {
@@ -704,6 +867,8 @@ describe('TutorialScreen', () => {
     render(<TutorialScreen onExit={vi.fn()} />);
 
     const bubble = screen.getByRole('status');
+    expect(bubble).toHaveClass('bg-tray-card');
+    expect(bubble).not.toHaveClass('bg-accent/15');
     expect(bubble).toHaveTextContent(TUTORIAL_STEPS[0].text);
 
     const grid = screen.getByRole('grid');
@@ -773,9 +938,12 @@ describe('TutorialScreen', () => {
   it('Skip marks seen and calls onExit', async () => {
     const user = userEvent.setup();
     const onExit = vi.fn();
-    render(<TutorialScreen onExit={onExit} />);
+    const { container } = render(<TutorialScreen onExit={onExit} />);
 
-    await user.click(screen.getByRole('button', { name: /skip/i }));
+    expect(container.querySelector('main')).toHaveClass('bg-cafe-gingham');
+    const skipBtn = screen.getByRole('button', { name: /skip/i });
+    expect(skipBtn).toHaveClass('bg-tray-pill');
+    await user.click(skipBtn);
     expect(useTutorialStore.getState().seen).toBe(true);
     expect(onExit).toHaveBeenCalledTimes(1);
   });

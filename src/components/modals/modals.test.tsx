@@ -503,7 +503,7 @@ describe('SettingsModal', () => {
       autoCrumbs: true,
       autoCrumbsRegion: true,
       showConflicts: false,
-      showTimer: false,
+      showTimer: true,
       colourblindPatterns: false,
       theme: 'light',
       sound: true,
@@ -515,7 +515,7 @@ describe('SettingsModal', () => {
       autoCrumbs: true,
       autoCrumbsRegion: true,
       showConflicts: false,
-      showTimer: false,
+      showTimer: true,
       colourblindPatterns: false,
       theme: 'light',
       sound: true,
@@ -718,5 +718,71 @@ describe('SettingsModal', () => {
     expect(volumeTip).toHaveAttribute('data-place', 'above');
     await user.unhover(volumeSlider);
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('hides tooltip immediately on unhover even after clicking a setting, and never shows multiple tooltips', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal onClose={vi.fn()} />);
+
+    const autoCrumbsSwitch = screen.getByRole('switch', {
+      name: /^auto-crumbs$/i,
+    });
+    const showTimerSwitch = screen.getByRole('switch', {
+      name: /^show timer$/i,
+    });
+
+    await user.hover(autoCrumbsSwitch);
+    await user.click(autoCrumbsSwitch);
+    expect(autoCrumbsSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(autoCrumbsSwitch).toHaveFocus();
+
+    await user.unhover(autoCrumbsSwitch);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    await user.hover(showTimerSwitch);
+    const tips = screen.getAllByRole('tooltip');
+    expect(tips).toHaveLength(1);
+    expect(tips[0]).toHaveTextContent(/shows or hides the puzzle timer/i);
+  });
+
+  it('requires two taps on Factory reset to restore all settings to defaults without clearing stats', async () => {
+    const user = userEvent.setup();
+    const seededStats = recordWin(emptyStats(), 'easy', 35_000, false, false);
+    useStatsStore.setState({ stats: seededStats });
+    useSettingsStore.getState().update({
+      placementMode: 'long',
+      autoCrumbs: true,
+      autoCrumbsRegion: true,
+      showConflicts: false,
+      showTimer: true,
+      colourblindPatterns: true,
+      theme: 'dark',
+      sound: false,
+      volume: 20,
+      vibration: false,
+    });
+
+    render(<SettingsModal onClose={vi.fn()} />);
+
+    const resetBtn = screen.getByRole('button', { name: /factory reset/i });
+    await user.click(resetBtn);
+    expect(
+      screen.getByRole('button', { name: /confirm factory reset/i }),
+    ).toBeInTheDocument();
+    expect(useSettingsStore.getState().settings.theme).toBe('dark');
+
+    // Switching tab cancels pending confirmation
+    await user.click(screen.getByRole('tab', { name: /look/i }));
+    const resetAgainBtn = screen.getByRole('button', {
+      name: /^factory reset$/i,
+    });
+    await user.click(resetAgainBtn);
+    await user.click(
+      screen.getByRole('button', { name: /confirm factory reset/i }),
+    );
+
+    expect(useSettingsStore.getState().settings).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(useStatsStore.getState().stats.tiers.easy.solved).toBe(1);
   });
 });

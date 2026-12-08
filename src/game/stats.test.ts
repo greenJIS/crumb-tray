@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { TIER_IDS } from '../engine/index.ts';
 import {
   emptyStats,
+  getTierUnlockStatus,
+  isTierUnlocked,
   recordLoss,
   recordWin,
   takeBonusHints,
@@ -163,5 +165,44 @@ describe('takeBonusHints', () => {
     expect(secondTake.extra).toBe(0);
     expect(secondTake.stats.bonusHints).toBe(0);
     expect(stats.bonusHints).toBe(1);
+  });
+});
+
+describe('tier progression unlocks', () => {
+  it('unlocks tiers sequentially (1 Easy, 2 Medium, 3 Hard, 4 Expert)', () => {
+    let stats = emptyStats();
+    expect(isTierUnlocked(stats, 'easy')).toBe(true);
+    expect(isTierUnlocked(stats, 'medium')).toBe(false);
+    expect(isTierUnlocked(stats, 'hard')).toBe(false);
+    expect(isTierUnlocked(stats, 'expert')).toBe(false);
+    expect(isTierUnlocked(stats, 'master')).toBe(false);
+    expect(getTierUnlockStatus(stats, 'medium')).toEqual({
+      unlocked: false,
+      requiredTier: 'easy',
+      requiredWins: 1,
+      currentWins: 0,
+    });
+
+    stats = recordWin(stats, 'easy', 1000, false, false);
+    expect(isTierUnlocked(stats, 'medium')).toBe(true);
+    expect(isTierUnlocked(stats, 'hard')).toBe(false);
+
+    stats = recordWin(stats, 'medium', 1000, false, false);
+    expect(isTierUnlocked(stats, 'hard')).toBe(false);
+    expect(getTierUnlockStatus(stats, 'hard').currentWins).toBe(1);
+
+    stats = recordWin(stats, 'medium', 1000, false, true);
+    expect(isTierUnlocked(stats, 'hard')).toBe(true);
+
+    for (let i = 0; i < 3; i++) {
+      stats = recordWin(stats, 'hard', 1000, false, false);
+    }
+    expect(isTierUnlocked(stats, 'expert')).toBe(true);
+    expect(isTierUnlocked(stats, 'master')).toBe(false);
+
+    for (let i = 0; i < 4; i++) {
+      stats = recordWin(stats, 'expert', 1000, false, false);
+    }
+    expect(isTierUnlocked(stats, 'master')).toBe(true);
   });
 });

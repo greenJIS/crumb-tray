@@ -38,7 +38,7 @@ function emptyCellsInRegion(state: GameState, region: number): number[] {
  * Finds the next hint for a playing game without spending hints or mutating state.
  */
 export function requestHint(state: GameState): Hint | null {
-  if (state.status !== 'playing') return null;
+  if (state.status !== 'playing' || state.hintsLeft <= 0) return null;
 
   const wrong = findWrongCrumbs(state.puzzle, crumbsOf(state));
   if (wrong.length > 0) {

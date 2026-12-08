@@ -150,7 +150,7 @@ describe('DEFAULT_SETTINGS', () => {
       autoCrumbs: false,
       autoCrumbsRegion: false,
       showConflicts: true,
-      showTimer: true,
+      showTimer: false,
       colourblindPatterns: false,
       theme: 'light',
       sound: true,

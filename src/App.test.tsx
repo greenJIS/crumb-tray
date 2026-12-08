@@ -93,6 +93,7 @@ it('shows LoadingScreen while a level is loading and hides it cleanly once ready
 
   const loadingScreen = screen.getByTestId('loading-screen');
   expect(loadingScreen).toHaveAttribute('data-open', 'true');
+  expect(loadingScreen).toHaveClass('bg-cookie-wallpaper');
   expect(loadingScreen).toHaveTextContent(/easy · #1/i);
   expect(loadingScreen).toHaveTextContent(/baking/i);
 
@@ -109,4 +110,5 @@ it('includes a themed pre-React boot loading screen inside index.html', () => {
   const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
   expect(html).toContain('Warming the bakery');
   expect(html).toContain('Crumb Tray');
+  expect(html).toContain('data:image/svg+xml');
 });

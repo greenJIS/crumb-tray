@@ -14,6 +14,7 @@ import {
   requestHint as requestHintRule,
 } from '../game/hints.ts';
 import type { Settings } from '../game/settings.ts';
+import { isTierUnlocked } from '../game/stats.ts';
 import { BASE_HINTS, type GameState, START_LIVES } from '../game/types.ts';
 import { clearGame, loadGame, saveGame } from '../storage/gameStorage.ts';
 import { getEngineClient } from './engineClient.ts';
@@ -235,6 +236,9 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
 
     start: async (tier) => {
+      if (!isTierUnlocked(useStatsStore.getState().stats, tier)) {
+        return;
+      }
       abortActiveStart();
       const controller = new AbortController();
       activeStartController = controller;

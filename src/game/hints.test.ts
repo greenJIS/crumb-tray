@@ -152,15 +152,19 @@ describe('applyHint', () => {
     expect(twice.hintsLeft).toBe(2);
   });
 
-  it('returns the same reference and charges nothing when hintsLeft is 0 or hint is region', () => {
+  it('returns null when hintsLeft is 0 and applyHint charges nothing for 0 hints or region hint', () => {
+    const start = easyGame();
+    const availableStep = requestHint(start);
+    expect(availableStep?.kind).toBe('step');
+
     const zeroHints = easyGame(0);
-    const stepHint = requestHint(zeroHints);
-    expect(stepHint?.kind).toBe('step');
-    if (stepHint) {
-      expect(applyHint(zeroHints, stepHint, DEFAULT_SETTINGS)).toBe(zeroHints);
+    expect(requestHint(zeroHints)).toBeNull();
+    if (availableStep) {
+      expect(applyHint(zeroHints, availableStep, DEFAULT_SETTINGS)).toBe(
+        zeroHints,
+      );
     }
 
-    const start = easyGame();
     const regionHint: Hint = { kind: 'region', region: 0, cells: [0, 1] };
     expect(applyHint(start, regionHint, DEFAULT_SETTINGS)).toBe(start);
     expect(start.hintsLeft).toBe(3);

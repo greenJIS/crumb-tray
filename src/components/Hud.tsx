@@ -1,7 +1,7 @@
 import type { TierId } from '../engine/index.ts';
 import { cookiesOf } from '../game/core.ts';
 import { START_LIVES } from '../game/types.ts';
-import { NO_HINT_TEXT } from '../lib/text.ts';
+import { NO_HINTS_LEFT_TEXT, NO_HINT_TEXT } from '../lib/text.ts';
 import { useGameStore } from '../store/gameStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { ActionToggle } from './ActionToggle.tsx';
@@ -62,9 +62,11 @@ export function HudStatusStrip({
 
 export function HudDock({
   onNotice,
+  onEmptyHints,
   showPause = false,
 }: {
   readonly onNotice: (message: string) => void;
+  readonly onEmptyHints?: () => void;
   readonly showPause?: boolean;
 }) {
   const game = useGameStore((s) => s.game);
@@ -77,6 +79,14 @@ export function HudDock({
   if (game === null) return null;
 
   const handleHint = () => {
+    if (game.hintsLeft <= 0) {
+      if (onEmptyHints !== undefined) {
+        onEmptyHints();
+      } else {
+        onNotice(NO_HINTS_LEFT_TEXT);
+      }
+      return;
+    }
     if (!requestHint()) {
       onNotice(NO_HINT_TEXT);
     }

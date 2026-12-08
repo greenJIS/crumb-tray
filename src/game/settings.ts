@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoCrumbs: false,
   autoCrumbsRegion: false,
   showConflicts: true,
-  showTimer: true,
+  showTimer: false,
   colourblindPatterns: false,
   theme: 'light',
   sound: true,

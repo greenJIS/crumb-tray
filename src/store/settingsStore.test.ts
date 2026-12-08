@@ -35,7 +35,7 @@ describe('useSettingsStore', () => {
     useSettingsStore.getState().update({
       autoCrumbsRegion: true,
       showConflicts: false,
-      showTimer: false,
+      showTimer: true,
     });
 
     vi.resetModules();
@@ -46,7 +46,27 @@ describe('useSettingsStore', () => {
       ...DEFAULT_SETTINGS,
       autoCrumbsRegion: true,
       showConflicts: false,
-      showTimer: false,
+      showTimer: true,
     });
+  });
+
+  it('reset restores DEFAULT_SETTINGS and persists them to storage', () => {
+    useSettingsStore.getState().update({
+      placementMode: 'double',
+      autoCrumbs: true,
+      autoCrumbsRegion: true,
+      showConflicts: false,
+      showTimer: true,
+      colourblindPatterns: true,
+      theme: 'dark',
+      sound: false,
+      volume: 15,
+      vibration: false,
+    });
+
+    useSettingsStore.getState().reset();
+
+    expect(useSettingsStore.getState().settings).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   });
 });

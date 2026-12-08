@@ -37,7 +37,7 @@ export function LoadingScreen({
       data-testid="loading-screen"
       data-open={open}
       aria-hidden={!open}
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-surface/95 p-6 text-ink modal-backdrop backdrop-blur-xs ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-cookie-wallpaper p-6 text-ink modal-backdrop ${
         open ? '' : 'pointer-events-none'
       }`}
     >

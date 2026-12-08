@@ -1,4 +1,11 @@
-import type { TierId } from '../engine/index.ts';
+import { TIER_IDS, type TierId } from '../engine/index.ts';
+
+export interface TierUnlockStatus {
+  readonly unlocked: boolean;
+  readonly requiredTier: TierId | null;
+  readonly requiredWins: number;
+  readonly currentWins: number;
+}
 
 export interface TierStats {
   solved: number;
@@ -138,4 +145,38 @@ export function takeBonusHints(stats: Stats): { stats: Stats; extra: number } {
       bonusHints: 0,
     },
   };
+}
+
+/**
+ * Returns whether a tier is unlocked (Easy open; each higher tier unlocks at index wins in the previous tier).
+ */
+export function getTierUnlockStatus(
+  stats: Stats,
+  tier: TierId,
+): TierUnlockStatus {
+  const index = TIER_IDS.indexOf(tier);
+  if (index <= 0) {
+    return {
+      unlocked: true,
+      requiredTier: null,
+      requiredWins: 0,
+      currentWins: 0,
+    };
+  }
+  const requiredTier = TIER_IDS[index - 1];
+  const requiredWins = index;
+  const currentWins = stats.tiers[requiredTier].solved;
+  return {
+    unlocked: currentWins >= requiredWins,
+    requiredTier,
+    requiredWins,
+    currentWins,
+  };
+}
+
+/**
+ * Convenience predicate checking whether a tier can be started.
+ */
+export function isTierUnlocked(stats: Stats, tier: TierId): boolean {
+  return getTierUnlockStatus(stats, tier).unlocked;
 }
