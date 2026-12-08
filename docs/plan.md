@@ -95,7 +95,8 @@ Open questions and assumptions are listed in `srs.md` section 2.
    `light`/`dark` via `<meta name="color-scheme">` and `light-dark()`, semantic UI tokens, evening 3D lighting and
    walnut tray, Settings `Look` tab); **5g** performance pass (complete: `high`/`low` graphics quality, Low shadow
    removal and geometry reduction, memoized scene subtrees, active-tween `createFrameBudget` auto-drop to Low).
-6. **Release.** Static build, base path for hosting, README, `ASSETS.md`.
+6. **Release.** Complete: static build (`dist/`), `VITE_BASE` hosting support (`/` and `/repo/`), GitHub Pages deploy
+   workflow (`.github/workflows/deploy.yml`), `README.md`, and `ASSETS.md`.
 
 ### Phase 4 bundle baseline and deferrals
 
